@@ -72,9 +72,9 @@ The Stripe adapter is test-only because Stripe prohibits personal peer-to-peer m
 ### Settings and Appearance
 
 - System, Light, and Dark theme preferences apply across all screens.
-- Export or import a JSON backup.
+- Export or import a password-protected `.mmbackup` backup. Older plaintext JSON backups remain importable for migration only.
 - Manage sign-in and account backups.
-- Backup imports are limited to 5 MB and validated before existing data is replaced.
+- Backup imports are limited to 5 MB and validated before existing data is replaced. The export password is never stored by the app.
 
 ## Statement CSV Format
 
@@ -171,8 +171,8 @@ Mobile builds never bundle or launch the Windows local server. See [`docs/DISTRI
 ### 1. Create the project
 
 1. Create a project at Supabase.
-2. In Authentication, enable email/password sign-in.
-3. Decide whether email confirmation is required. If enabled, configure the Site URL and email templates for the deployed app.
+2. In Authentication, enable email/password sign-in and disable anonymous sign-ins.
+3. Enable email confirmation, leaked-password protection, CAPTCHA, and appropriate Auth rate limits. Configure the Site URL and email templates for the deployed app. The checked-in `supabase/config.toml` contains secure local-development defaults; hosted projects must be configured in the Supabase dashboard or Management API.
 
 ### 2. Apply the database migration
 
@@ -227,7 +227,7 @@ The older JWT-style `anon` key is also supported. Do not use a secret key or the
 
 No software is impossible to penetrate. Money Manager now includes defense-in-depth controls for account isolation, sessions, uploads, backups, the loopback API, Supabase RLS/Storage, and payment Functions, but production security also requires correct hosted configuration and ongoing operations.
 
-Read [`docs/SECURITY.md`](docs/SECURITY.md) before deployment. Its release blockers include Supabase email confirmation, CAPTCHA, MFA support and enforcement, SSL/network controls, monitoring, signed Release builds, secret rotation, independent penetration testing, and a decision about application-level encryption for local financial data.
+Read [`docs/SECURITY.md`](docs/SECURITY.md) before deployment. Run `scripts/Test-ProductionReadiness.ps1` as the final release gate. Its required external checks include Supabase email confirmation, CAPTCHA, MFA support and enforcement, SSL/network controls, monitoring, signed Release builds, secret rotation, independent penetration testing, and a decision about application-level encryption for local financial data.
 
 ## Payment Setup
 

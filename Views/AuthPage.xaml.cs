@@ -29,7 +29,10 @@ public partial class AuthPage : ContentPage
                 return;
             }
 
-            await DisplayAlert("Account Error", "The account was created without an active session.", "OK");
+            await DisplayAlert(
+                "Confirm Your Email",
+                "Your account was created. Check your email, confirm the address, then sign in.",
+                "OK");
         }
         catch (Exception ex)
         {

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text;
 using ExpenseTracker.Models;
 
 namespace ExpenseTracker.Services;
@@ -25,20 +26,23 @@ public class DataBackupService : IBackupService
         _splitService = splitService;
     }
 
-    public async Task<string> ExportBackupAsync(string outputDirectory)
+    public async Task<string> ExportBackupAsync(string outputDirectory, string password)
     {
         var backup = await CreateBackupAsync();
 
         Directory.CreateDirectory(outputDirectory);
-        var fileName = $"money-manager-backup-{DateTime.UtcNow:yyyyMMdd-HHmmss}.json";
+        var fileName = $"money-manager-backup-{DateTime.UtcNow:yyyyMMdd-HHmmss}.mmbackup";
         var fullPath = Path.Combine(outputDirectory, fileName);
         var json = JsonSerializer.Serialize(backup, SerializerOptions);
-        await File.WriteAllTextAsync(fullPath, json);
+        await File.WriteAllBytesAsync(fullPath, EncryptedBackupFile.Encrypt(json, password));
 
         return fullPath;
     }
 
-    public async Task<BackupImportResult> ImportBackupAsync(string backupFilePath, bool clearExistingData = true)
+    public async Task<BackupImportResult> ImportBackupAsync(
+        string backupFilePath,
+        string password,
+        bool clearExistingData = true)
     {
         if (!File.Exists(backupFilePath))
         {
@@ -48,7 +52,10 @@ public class DataBackupService : IBackupService
         if (new FileInfo(backupFilePath).Length > DataBackupValidator.MaximumBackupFileSize)
             throw new InvalidDataException("Backup files cannot exceed 5 MB.");
 
-        var json = await File.ReadAllTextAsync(backupFilePath);
+        var content = await File.ReadAllBytesAsync(backupFilePath);
+        var json = EncryptedBackupFile.IsEncrypted(content)
+            ? EncryptedBackupFile.Decrypt(content, password)
+            : Encoding.UTF8.GetString(content);
         var backup = JsonSerializer.Deserialize<DataBackup>(json, SerializerOptions)
             ?? throw new InvalidDataException("Backup file format is invalid.");
 
@@ -78,7 +85,9 @@ public class DataBackupService : IBackupService
                     CategoryName = t.Category?.Name ?? "Other",
                     InstitutionName = t.InstitutionName,
                     AccountName = t.AccountName,
-                    StatementFileName = t.StatementFileName
+                    StatementFileName = t.StatementFileName,
+                    RequiresReview = t.RequiresReview,
+                    ClassificationReason = t.ClassificationReason
                 })
                 .ToList(),
             ExpenseSplits = splits.Select(split => new ExpenseSplitBackupItem
@@ -216,6 +225,8 @@ public class DataBackupService : IBackupService
                 InstitutionName = item.InstitutionName,
                 AccountName = item.AccountName,
                 StatementFileName = item.StatementFileName,
+                RequiresReview = item.RequiresReview,
+                ClassificationReason = item.ClassificationReason,
                 FinancialAccountId = importedAccounts.FirstOrDefault(a =>
                     a.InstitutionName.Equals(item.InstitutionName, StringComparison.OrdinalIgnoreCase)
                     && a.AccountName.Equals(item.AccountName, StringComparison.OrdinalIgnoreCase))?.Id ?? 0

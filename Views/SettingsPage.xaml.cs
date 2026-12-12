@@ -94,7 +94,28 @@ public partial class SettingsPage : ContentPage
                 button.Text = "Exporting...";
             }
 
-            var path = await _backupService.ExportBackupAsync(FileSystem.CacheDirectory);
+            var password = await DisplayPromptAsync(
+                "Protect Backup",
+                "Enter a 12-128 character password. You will need it to import this backup.",
+                "Export",
+                "Cancel",
+                "Backup password",
+                maxLength: 128,
+                keyboard: Keyboard.Default);
+            if (string.IsNullOrWhiteSpace(password)) return;
+
+            var confirmation = await DisplayPromptAsync(
+                "Confirm Backup Password",
+                "Re-enter the backup password.",
+                "Confirm",
+                "Cancel",
+                "Backup password",
+                maxLength: 128,
+                keyboard: Keyboard.Default);
+            if (!string.Equals(password, confirmation, StringComparison.Ordinal))
+                throw new InvalidOperationException("The backup passwords do not match.");
+
+            var path = await _backupService.ExportBackupAsync(FileSystem.CacheDirectory, password);
             await Share.Default.RequestAsync(new ShareFileRequest
             {
                 Title = "Money Manager Backup",
@@ -124,10 +145,10 @@ public partial class SettingsPage : ContentPage
                 PickerTitle = "Choose backup file",
                 FileTypes = new FilePickerFileType(new Dictionary<DevicePlatform, IEnumerable<string>>
                 {
-                    { DevicePlatform.WinUI, new[] { ".json" } },
-                    { DevicePlatform.Android, new[] { "application/json", "text/json" } },
-                    { DevicePlatform.iOS, new[] { "public.json" } },
-                    { DevicePlatform.MacCatalyst, new[] { "public.json" } }
+                    { DevicePlatform.WinUI, new[] { ".mmbackup", ".json" } },
+                    { DevicePlatform.Android, new[] { "application/octet-stream", "application/json", "text/json" } },
+                    { DevicePlatform.iOS, new[] { "public.data", "public.json" } },
+                    { DevicePlatform.MacCatalyst, new[] { "public.data", "public.json" } }
                 })
             });
 
@@ -135,6 +156,16 @@ public partial class SettingsPage : ContentPage
             {
                 return;
             }
+
+            var password = await DisplayPromptAsync(
+                "Backup Password",
+                "Enter the password used to protect this backup. Leave blank only for an older plaintext JSON backup.",
+                "Continue",
+                "Cancel",
+                "Password (optional for legacy JSON)",
+                maxLength: 128,
+                keyboard: Keyboard.Default);
+            if (password == null) return;
 
             var confirm = await DisplayAlert(
                 "Import Backup",
@@ -153,7 +184,7 @@ public partial class SettingsPage : ContentPage
                 button.Text = "Importing...";
             }
 
-            var result = await _backupService.ImportBackupAsync(file.FullPath, clearExistingData: true);
+            var result = await _backupService.ImportBackupAsync(file.FullPath, password, clearExistingData: true);
             await DisplayAlert(
                 "Import Complete",
                 $"Transactions: {result.ImportedTransactions}\nSplits: {result.ImportedSplits}\nStatements: {result.ImportedStatements}\nGoals: {result.ImportedGoals}\nScheduled items: {result.ImportedScheduledItems}",
