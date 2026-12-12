@@ -19,6 +19,7 @@ The signed local-test MSIX is also not a production trust model. Its installer a
 - Supabase tables use RLS, private statement storage, owner-scoped paths, and read-only client access to payment state.
 - Statement uploads are limited to 10 MB, validated against their declared CSV/PDF type, stored under generated names, and bounded during PDF extraction.
 - Backup imports are limited to 5 MB and validated completely before existing data is cleared.
+- Exported backups use password-based AES-GCM encryption; imported amount-only statement rows are visibly marked for manual classification review.
 - Android app-data backup and cleartext traffic are disabled.
 - Android and iOS builds without Supabase configuration fail closed instead of attempting the Windows loopback backend.
 - The iOS privacy manifest declares the UserDefaults reason used by MAUI Preferences and secure session handling remains in platform SecureStorage.
@@ -57,9 +58,9 @@ Implementation baselines:
 
 ## Data At Rest
 
-The operating system protects the app-private directory, and session secrets use platform secure storage. The SQLite database, local statement files, and user-exported JSON backups are not additionally encrypted by Money Manager. A device administrator, rooted/jailbroken device, malware running as the user, or anyone receiving an exported backup may be able to read that data.
+The operating system protects the app-private directory, and session secrets use platform secure storage. Exported backups use password-based AES-GCM encryption; older plaintext JSON backups are accepted only for migration. The SQLite database and local statement files are not additionally encrypted by Money Manager. A device administrator, rooted/jailbroken device, malware running as the user, or anyone receiving an exported backup without its password may be able to read local data.
 
-Before handling higher-risk financial data, decide whether to add SQLCipher or field-level encryption and encrypted statement files. That design must include recoverable key management, device migration, logout behavior, backup encryption, key rotation, and data-loss testing; encryption without a sound key lifecycle can permanently destroy user data.
+Before handling higher-risk financial data, decide whether to add SQLCipher or field-level encryption for the live SQLite database and statement files. That design must include recoverable key management, device migration, logout behavior, key rotation, and data-loss testing; the current encrypted export does not protect the live local database.
 
 ## Multi-User Isolation Checks
 

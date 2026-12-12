@@ -131,3 +131,24 @@ The workflow uses the current `macos-26` GitHub runner, imports signing material
 - Prepare store listings, screenshots, support and privacy-policy URLs, age ratings, tester instructions, and account-deletion/support processes.
 - Test release binaries on physical Android and iOS devices, including fresh install, session restoration, statement upload, account isolation, offline failure, and upgrade behavior.
 - Complete the security blockers in `docs/SECURITY.md` before inviting external users or uploading real financial statements.
+
+## Final Production Gate
+
+Run the explicit gate before producing a public package. It verifies the hosted release inputs, tracked security migrations, local secure Auth defaults, and requires an explicit acknowledgement for checks that need access to the deployed Supabase project or release accounts:
+
+```powershell
+.\scripts\Test-ProductionReadiness.ps1 `
+  -SupabaseUrl "https://your-project.supabase.co" `
+  -SupabasePublishableKey "sb_publishable_..." `
+  -ApplicationId "com.yourcompany.moneymanager" `
+  -ApplicationDisplayVersion "1.0.0" `
+  -ApplicationVersion 1 `
+  -SupabaseProjectConfigured `
+  -TwoAccountIsolationVerified `
+  -MfaConfiguredAndTested `
+  -MonitoringAndBackupsConfigured `
+  -TrustedSigningConfigured `
+  -SecurityReviewCompleted
+```
+
+This command cannot inspect a hosted Supabase dashboard, prove a penetration test, or create store credentials. The acknowledgement switches are intentionally required so those external controls cannot be silently skipped.
