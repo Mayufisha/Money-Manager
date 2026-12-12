@@ -79,7 +79,9 @@ public static class CsvStatementParser
                     description,
                     detectedConvention,
                     out var amount,
-                    out var type))
+                out var type,
+                out var requiresReview,
+                out var classificationReason))
                 continue;
 
             result.Add(new ParsedStatementTransaction
@@ -87,7 +89,9 @@ public static class CsvStatementParser
                 Date = date,
                 Description = description,
                 Amount = amount,
-                Type = type
+                Type = type,
+                RequiresReview = requiresReview,
+                ClassificationReason = classificationReason
             });
         }
 
@@ -131,22 +135,42 @@ public static class CsvStatementParser
         string description,
         StatementAmountConvention amountConvention,
         out decimal amount,
-        out TransactionType type)
+        out TransactionType type,
+        out bool requiresReview,
+        out string classificationReason)
     {
         amount = 0;
         type = TransactionType.Expense;
+        requiresReview = false;
+        classificationReason = string.Empty;
+
+        var direction = TryGet(cells, directionIndex, out var directionText)
+            ? directionText
+            : string.Empty;
 
         if (TryGet(cells, debitIndex, out var debitText) && TryParseAmount(debitText, out var debit) && debit != 0)
         {
             amount = Math.Abs(debit);
-            type = StatementTransactionClassifier.Classify(description, TransactionType.Expense);
+            var decision = StatementTransactionClassifier.ClassifyColumnAmountWithEvidence(
+                description,
+                TransactionType.Expense,
+                direction);
+            type = decision.Type;
+            requiresReview = decision.RequiresReview;
+            classificationReason = decision.Reason;
             return true;
         }
 
         if (TryGet(cells, creditIndex, out var creditText) && TryParseAmount(creditText, out var credit) && credit != 0)
         {
             amount = Math.Abs(credit);
-            type = StatementTransactionClassifier.Classify(description, TransactionType.Income);
+            var decision = StatementTransactionClassifier.ClassifyColumnAmountWithEvidence(
+                description,
+                TransactionType.Income,
+                direction);
+            type = decision.Type;
+            requiresReview = decision.RequiresReview;
+            classificationReason = decision.Reason;
             return true;
         }
 
@@ -154,14 +178,14 @@ public static class CsvStatementParser
             return false;
 
         amount = Math.Abs(signedAmount);
-        var direction = TryGet(cells, directionIndex, out var directionText)
-            ? directionText
-            : string.Empty;
-        type = StatementTransactionClassifier.ClassifySignedAmount(
+        var decisionFromAmount = StatementTransactionClassifier.ClassifySignedAmountWithEvidence(
             description,
             signedAmount,
             amountConvention,
             direction);
+        type = decisionFromAmount.Type;
+        requiresReview = decisionFromAmount.RequiresReview;
+        classificationReason = decisionFromAmount.Reason;
         return true;
     }
 

@@ -58,7 +58,7 @@
                                 Padding="12"
                                 Margin="0,4">
                             <Grid ColumnDefinitions="*,Auto"
-                                  RowDefinitions="Auto,Auto,Auto">
+                                  RowDefinitions="Auto,Auto,Auto,Auto">
                                 <Label Grid.Row="0"
                                        Grid.Column="0"
                                        Text="{Binding Note}"
@@ -71,7 +71,13 @@
                                        Grid.Column="0"
                                        Text="{Binding SourceDisplay}"
                                        Style="{StaticResource MutedLabel}" />
-                                <Label Grid.RowSpan="3"
+                                <Label Grid.Row="3"
+                                       Grid.Column="0"
+                                       Text="{Binding ClassificationReviewDisplay}"
+                                       TextColor="{AppThemeBinding Light={StaticResource Warning}, Dark={StaticResource WarningDark}}"
+                                       IsVisible="{Binding RequiresReview}"
+                                       FontSize="12" />
+                                <Label Grid.RowSpan="4"
                                        Grid.Column="1"
                                        VerticalOptions="Center"
                                        Text="{Binding Amount, StringFormat='${0:F2}'}"

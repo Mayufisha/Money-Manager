@@ -31,6 +31,8 @@
     <Color x:Key="MutedTextDark">#9CA3AF</Color>
     <Color x:Key="Danger">#DC2626</Color>
     <Color x:Key="DangerDark">#F87171</Color>
+    <Color x:Key="Warning">#B45309</Color>
+    <Color x:Key="WarningDark">#FBBF24</Color>
 
     <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource Primary}"/>
     <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource Secondary}"/>

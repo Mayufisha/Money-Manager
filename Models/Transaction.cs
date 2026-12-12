@@ -24,6 +24,8 @@ public class Transaction
     public string InstitutionName { get; set; } = string.Empty;
     public string AccountName { get; set; } = string.Empty;
     public string StatementFileName { get; set; } = string.Empty;
+    public bool RequiresReview { get; set; }
+    public string ClassificationReason { get; set; } = string.Empty;
 
     [Ignore]
     public Category? Category { get; set; }
@@ -35,6 +37,11 @@ public class Transaction
 
     [Ignore]
     public string SplitDisplay => $"{Date:MMM d}  ·  {Note}  ·  ${Amount:F2}";
+
+    [Ignore]
+    public string ClassificationReviewDisplay => RequiresReview
+        ? "Review imported classification"
+        : string.Empty;
 
     [Ignore]
     public TransactionType ParsedType

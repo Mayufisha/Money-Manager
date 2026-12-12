@@ -23,6 +23,8 @@ public class TransactionBackupItem
     public string InstitutionName { get; set; } = string.Empty;
     public string AccountName { get; set; } = string.Empty;
     public string StatementFileName { get; set; } = string.Empty;
+    public bool RequiresReview { get; set; }
+    public string ClassificationReason { get; set; } = string.Empty;
 }
 
 public class ExpenseSplitBackupItem

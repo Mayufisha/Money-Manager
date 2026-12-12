@@ -20,7 +20,9 @@ public class CsvStatementParserTests
             Assert.Equal(2, result.Count);
             Assert.Equal(TransactionType.Expense, result[0].Type);
             Assert.Equal(5.25m, result[0].Amount);
+            Assert.True(result[0].RequiresReview);
             Assert.Equal(TransactionType.Income, result[1].Type);
+            Assert.False(result[1].RequiresReview);
         }
         finally
         {
@@ -42,6 +44,8 @@ public class CsvStatementParserTests
 
             Assert.Equal(TransactionType.Expense, result[0].Type);
             Assert.Equal(TransactionType.Income, result[1].Type);
+            Assert.True(result[0].RequiresReview);
+            Assert.False(result[1].RequiresReview);
         }
         finally
         {
@@ -109,6 +113,7 @@ public class CsvStatementParserTests
                 StatementAmountConvention.NegativeAmountsAreExpenses);
 
             Assert.Equal(TransactionType.Expense, Assert.Single(result).Type);
+            Assert.False(Assert.Single(result).RequiresReview);
         }
         finally
         {
@@ -150,6 +155,7 @@ public class CsvStatementParserTests
             var result = await CsvStatementParser.ParseAsync(path, "Bank Account");
 
             Assert.Equal(TransactionType.Expense, Assert.Single(result).Type);
+            Assert.False(Assert.Single(result).RequiresReview);
         }
         finally
         {
@@ -171,6 +177,7 @@ public class CsvStatementParserTests
                 StatementAmountConvention.PositiveAmountsAreExpenses);
 
             Assert.Equal(TransactionType.Income, Assert.Single(result).Type);
+            Assert.False(Assert.Single(result).RequiresReview);
         }
         finally
         {

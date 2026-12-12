@@ -51,6 +51,8 @@ public class SQLiteExpenseService : IExpenseService
         await TryAddColumnAsync("AccountName TEXT");
         await TryAddColumnAsync("StatementFileName TEXT");
         await TryAddColumnAsync("SyncId TEXT");
+        await TryAddColumnAsync("RequiresReview INTEGER NOT NULL DEFAULT 0");
+        await TryAddColumnAsync("ClassificationReason TEXT");
 
         await _db.ExecuteAsync(
             "UPDATE \"Transaction\" SET Type = CASE WHEN IsIncome = 1 THEN 'Income' ELSE 'Expense' END WHERE Type IS NULL OR TRIM(Type) = ''");
@@ -98,6 +100,14 @@ public class SQLiteExpenseService : IExpenseService
             if (string.IsNullOrWhiteSpace(t.Type))
             {
                 t.Type = t.IsIncome ? TransactionType.Income.ToString() : TransactionType.Expense.ToString();
+            }
+
+            if (!string.IsNullOrWhiteSpace(t.StatementFileName)
+                && string.IsNullOrWhiteSpace(t.ClassificationReason))
+            {
+                t.RequiresReview = true;
+                t.ClassificationReason = "Imported row requires manual classification review.";
+                await _db.UpdateAsync(t);
             }
 
             var correctedType = StatementTransactionClassifier.Classify(t.Note, t.ParsedType);

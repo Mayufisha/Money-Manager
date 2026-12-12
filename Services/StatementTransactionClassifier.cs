@@ -4,6 +4,11 @@ namespace ExpenseTracker.Services;
 
 public static class StatementTransactionClassifier
 {
+    public readonly record struct ClassificationDecision(
+        TransactionType Type,
+        bool RequiresReview,
+        string Reason);
+
     private static readonly string[] TransferTerms =
     [
         "e transfer",
@@ -55,6 +60,52 @@ public static class StatementTransactionClassifier
     public static TransactionType Classify(string description, TransactionType fallback)
     {
         return ClassifyExplicit(description) ?? fallback;
+    }
+
+    public static ClassificationDecision ClassifySignedAmountWithEvidence(
+        string description,
+        decimal signedAmount,
+        StatementAmountConvention amountConvention,
+        string direction = "")
+    {
+        var explicitType = ClassifyExplicit(description, direction);
+        if (explicitType.HasValue)
+        {
+            return new ClassificationDecision(
+                explicitType.Value,
+                false,
+                string.IsNullOrWhiteSpace(direction)
+                    ? "Description matched a known transaction type."
+                    : "Statement direction matched a known transaction type.");
+        }
+
+        var type = ClassifySignedAmount(description, signedAmount, amountConvention, direction);
+        return new ClassificationDecision(
+            type,
+            true,
+            "Amount sign convention was used; verify this imported row.");
+    }
+
+    public static ClassificationDecision ClassifyColumnAmountWithEvidence(
+        string description,
+        TransactionType columnType,
+        string direction = "")
+    {
+        var explicitType = ClassifyExplicit(description, direction);
+        if (explicitType.HasValue)
+        {
+            return new ClassificationDecision(
+                explicitType.Value,
+                false,
+                "Description or direction matched a known transaction type.");
+        }
+
+        return new ClassificationDecision(
+            columnType,
+            false,
+            columnType == TransactionType.Expense
+                ? "Statement debit column identified this as an expense."
+                : "Statement credit column identified this as income.");
     }
 
     public static TransactionType? ClassifyExplicit(string description, string direction = "")

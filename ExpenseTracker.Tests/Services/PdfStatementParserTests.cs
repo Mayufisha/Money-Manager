@@ -24,6 +24,7 @@ public class PdfStatementParserTests
         Assert.Equal(2, result.Count);
         Assert.Equal(TransactionType.Expense, result[0].Type);
         Assert.Equal(75m, result[0].Amount);
+        Assert.False(result[0].RequiresReview);
         Assert.Equal(TransactionType.Income, result[1].Type);
     }
 
@@ -50,6 +51,7 @@ public class PdfStatementParserTests
             var transaction = Assert.Single(result);
             Assert.Equal(TransactionType.Expense, transaction.Type);
             Assert.Equal(75m, transaction.Amount);
+            Assert.False(transaction.RequiresReview);
         }
         finally
         {

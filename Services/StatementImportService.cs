@@ -201,7 +201,9 @@ public class StatementImportService : IStatementImportService
                 FinancialAccountId = account.Id,
                 InstitutionName = account.InstitutionName,
                 AccountName = account.AccountName,
-                StatementFileName = originalFileName
+                StatementFileName = originalFileName,
+                RequiresReview = item.RequiresReview,
+                ClassificationReason = item.ClassificationReason
             };
             transaction.ParsedType = item.Type;
             await _expenseService.AddOrUpdateTransactionAsync(transaction);

@@ -34,6 +34,7 @@ public static class DataBackupValidator
             EnsureLength(item.InstitutionName, 200, "institution name");
             EnsureLength(item.AccountName, 200, "account name");
             EnsureFileName(item.StatementFileName, "statement filename");
+            EnsureLength(item.ClassificationReason, 500, "classification reason");
             if (!Enum.TryParse<TransactionType>(item.Type, true, out _))
                 throw new InvalidDataException("A transaction contains an invalid type.");
         }

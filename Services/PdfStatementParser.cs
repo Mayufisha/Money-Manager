@@ -88,15 +88,21 @@ public static partial class PdfStatementParser
                 StatementTransactionClassifier.ClassifyExplicit(row.Description))),
             amountConvention);
 
-        return parsedRows.Select(row => new ParsedStatementTransaction
+        return parsedRows.Select(row =>
             {
-                Date = row.Date,
-                Description = row.Description,
-                Amount = Math.Abs(row.SignedAmount),
-                Type = StatementTransactionClassifier.ClassifySignedAmount(
+                var decision = StatementTransactionClassifier.ClassifySignedAmountWithEvidence(
                     row.Description,
                     row.SignedAmount,
-                    detectedConvention)
+                    detectedConvention);
+                return new ParsedStatementTransaction
+                {
+                    Date = row.Date,
+                    Description = row.Description,
+                    Amount = Math.Abs(row.SignedAmount),
+                    Type = decision.Type,
+                    RequiresReview = decision.RequiresReview,
+                    ClassificationReason = decision.Reason
+                };
             })
             .ToList();
     }
