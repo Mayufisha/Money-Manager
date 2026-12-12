@@ -95,7 +95,8 @@ jobs:
             -ApplicationDisplayVersion $env:DISPLAY_VERSION `
             -ApplicationVersion $env:BUILD_NUMBER `
             -CodesignKey $env:IOS_CODESIGN_KEY `
-            -CodesignProvision $env:MONEY_MANAGER_PROFILE_UUID
+            -CodesignProvision $env:MONEY_MANAGER_PROFILE_UUID `
+            -RequireMfa
 
       - name: Configure App Store Connect API key
         if: ${{ inputs.upload_to_testflight }}

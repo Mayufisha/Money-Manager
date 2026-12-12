@@ -27,7 +27,8 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $requiredMigrations = @(
     '202608040001_initial_schema.sql',
     '202608290001_payment_platform.sql',
-    '202608300001_security_hardening.sql'
+    '202608300001_security_hardening.sql',
+    '202608310001_mfa_enforcement.sql'
 )
 foreach ($migration in $requiredMigrations) {
     $path = Join-Path $root "supabase/migrations/$migration"
@@ -38,7 +39,7 @@ foreach ($migration in $requiredMigrations) {
 
 $migrationText = (Get-ChildItem -LiteralPath (Join-Path $root 'supabase/migrations') -Filter '*.sql' -File |
     Get-Content -Raw) -join "`n"
-foreach ($requiredText in @('enable row level security', 'force row level security', 'owner_id', 'auth.uid()')) {
+foreach ($requiredText in @('enable row level security', 'force row level security', 'owner_id', 'auth.uid()', 'aal2')) {
     if ($migrationText -notmatch [regex]::Escape($requiredText)) {
         throw "The Supabase migration set is missing the expected security control: $requiredText"
     }

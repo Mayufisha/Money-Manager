@@ -36,9 +36,10 @@ A production package uses Supabase and must not contain or launch the loopback s
   -Publisher "CERTIFICATE_SUBJECT" `
   -PublisherDisplayName "Your Company" `
   -ApplicationId "com.yourcompany.moneymanager"
+  -RequireMfa
 ```
 
-The production command fails if it detects placeholder identities, a non-HTTPS URL, a secret/service-role key, an expiring or mismatched certificate, an invalid signature, or a bundled local server. Successful output is written under `artifacts/production/package/`.
+The production command requires `-RequireMfa` and fails if it detects placeholder identities, a non-HTTPS URL, a secret/service-role key, an expiring or mismatched certificate, an invalid signature, or a bundled local server. Successful output is written under `artifacts/production/package/`.
 
 Generating a production MSIX is not the same as approving a public release. Complete every blocker in `docs/SECURITY.md`, validate the deployed Supabase policies and storage rules with multiple accounts, complete independent penetration testing, establish incident-response and backup procedures, and use Microsoft Store or another controlled signed distribution channel.
 
@@ -74,9 +75,10 @@ Run a signed build locally from PowerShell:
   -KeyAlias "money-manager-upload" `
   -StorePasswordFile "C:\secure\store-password.txt" `
   -KeyPasswordFile "C:\secure\key-password.txt"
+  -RequireMfa
 ```
 
-The command runs tests, publishes signed APK and AAB files, rejects any bundled desktop server, verifies the AAB with `jarsigner`, verifies the APK with Android SDK `apksigner`, and writes SHA-256 hashes to `artifacts/android/package/release.json`. The Android package stack uses 16 KB-page-compatible native libraries for current Google Play requirements.
+The command requires `-RequireMfa`, runs tests, publishes signed APK and AAB files, rejects any bundled desktop server, verifies the AAB with `jarsigner`, verifies the APK with Android SDK `apksigner`, and writes SHA-256 hashes to `artifacts/android/package/release.json`. The Android package stack uses 16 KB-page-compatible native libraries for current Google Play requirements.
 
 For CI, create a protected GitHub environment named `mobile-production`, restrict its reviewers and deployment branches, and add these environment secrets:
 
@@ -102,9 +104,10 @@ iOS signing requires macOS, an Apple Distribution certificate with its private k
   -ApplicationVersion 1 `
   -CodesignKey "Apple Distribution: Your Company (TEAMID)" `
   -CodesignProvision "PROFILE_UUID"
+  -RequireMfa
 ```
 
-The command runs tests, creates the device IPA, rejects any bundled desktop server, verifies the extracted app with `codesign`, and writes a SHA-256 release manifest under `artifacts/ios/package/`.
+The command requires `-RequireMfa`, runs tests, creates the device IPA, rejects any bundled desktop server, verifies the extracted app with `codesign`, and writes a SHA-256 release manifest under `artifacts/ios/package/`.
 
 Add these protected `mobile-production` environment secrets for the **iOS Signed Release** workflow:
 

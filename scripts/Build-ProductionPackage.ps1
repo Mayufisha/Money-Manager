@@ -10,11 +10,16 @@ param(
     [long]$ApplicationVersion = 1,
     [ValidateSet('x64')] [string]$Architecture = 'x64',
     [string]$OutputDirectory = '',
+    [switch]$RequireMfa,
     [switch]$SkipTests
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+
+if (-not $RequireMfa) {
+    throw 'Production packages must be built with -RequireMfa.'
+}
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 & (Join-Path $PSScriptRoot 'Test-ProductionRelease.ps1') `
@@ -81,6 +86,7 @@ $publishArguments = @(
     "-p:ApplicationVersion=$ApplicationVersion",
     "-p:SupabaseUrl=$SupabaseUrl",
     "-p:SupabasePublishableKey=$SupabasePublishableKey",
+    "-p:RequireMfa=$($RequireMfa.IsPresent.ToString().ToLowerInvariant())",
     "-p:AppxPackageDir=$packageDirectory"
 )
 & dotnet @publishArguments
@@ -123,6 +129,7 @@ $release = [ordered]@{
     supabaseHost = ([Uri]$SupabaseUrl).Host
     createdAtUtc = [DateTimeOffset]::UtcNow.ToString('O')
     localTestOnly = $false
+    requireMfa = $RequireMfa.IsPresent
 }
 $release | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $packageOutput 'release.json') -Encoding utf8
 

@@ -181,6 +181,7 @@ Apply the migrations in order through the Supabase CLI migration workflow or SQL
 1. [`supabase/migrations/202608040001_initial_schema.sql`](supabase/migrations/202608040001_initial_schema.sql)
 2. [`supabase/migrations/202608290001_payment_platform.sql`](supabase/migrations/202608290001_payment_platform.sql)
 3. [`supabase/migrations/202608300001_security_hardening.sql`](supabase/migrations/202608300001_security_hardening.sql)
+4. [`supabase/migrations/202608310001_mfa_enforcement.sql`](supabase/migrations/202608310001_mfa_enforcement.sql)
 
 The migration creates:
 

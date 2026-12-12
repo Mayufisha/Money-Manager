@@ -8,23 +8,53 @@ public partial class SettingsPage : ContentPage
     private readonly IAccountService _accountService;
     private readonly IPaymentGatewayService _paymentGatewayService;
     private readonly IPaymentRequestService _paymentRequestService;
+    private readonly ISupabaseService _supabaseService;
 
     public SettingsPage(
         IBackupService backupService,
         IAccountService accountService,
         IPaymentGatewayService paymentGatewayService,
-        IPaymentRequestService paymentRequestService)
+        IPaymentRequestService paymentRequestService,
+        ISupabaseService supabaseService)
     {
         InitializeComponent();
         _backupService = backupService;
         _accountService = accountService;
         _paymentGatewayService = paymentGatewayService;
         _paymentRequestService = paymentRequestService;
+        _supabaseService = supabaseService;
 
         LoadThemePreference();
         LoadAccountState();
         ETransferRecipientEntry.Text = _paymentRequestService.ETransferRecipient;
         OnlineBankingUrlEntry.Text = _paymentRequestService.OnlineBankingUrl;
+        _ = LoadMfaStateAsync();
+    }
+
+    private async Task LoadMfaStateAsync()
+    {
+        if (!_supabaseService.Session.IsConfigured || !_supabaseService.Session.IsSignedIn)
+            return;
+
+        MfaSection.IsVisible = true;
+        try
+        {
+            await RefreshMfaStateAsync();
+        }
+        catch (Exception ex)
+        {
+            MfaStatusLabel.Text = $"Authenticator status unavailable: {ex.Message}";
+        }
+    }
+
+    private async Task RefreshMfaStateAsync()
+    {
+        var status = await _supabaseService.GetMfaStatusAsync();
+        MfaStatusLabel.Text = status.VerifiedFactor is null
+            ? "Not configured"
+            : status.RequiresChallenge ? "Configured; sign-in verification is pending" : "Configured and verified";
+        MfaSetupButton.IsVisible = status.VerifiedFactor is null;
+        MfaRemoveButton.IsVisible = status.VerifiedFactor is not null;
     }
 
     void LoadThemePreference()
@@ -275,6 +305,65 @@ public partial class SettingsPage : ContentPage
         catch (Exception ex)
         {
             await DisplayAlert("Payment Preferences", ex.Message, "OK");
+        }
+    }
+
+    async void OnMfaSetupClicked(object sender, EventArgs e)
+    {
+        try
+        {
+            MfaSetupButton.IsEnabled = false;
+            var enrollment = await _supabaseService.EnrollTotpAsync();
+            await DisplayAlert(
+                "Set Up Authenticator",
+                "Add this account to your authenticator app using the QR code from the enrollment response, or enter this secret manually:\n\n"
+                + enrollment.Secret
+                + "\n\nURI:\n"
+                + enrollment.Uri,
+                "Continue");
+            var code = await DisplayPromptAsync(
+                "Verify Authenticator",
+                "Enter the six-digit code from your authenticator app.",
+                "Verify",
+                "Cancel",
+                "6-digit code",
+                maxLength: 6,
+                keyboard: Keyboard.Numeric);
+            if (string.IsNullOrWhiteSpace(code)) return;
+
+            await _supabaseService.VerifyMfaAsync(enrollment.FactorId, code);
+            await RefreshMfaStateAsync();
+            await DisplayAlert("Authenticator", "Authenticator security is enabled.", "OK");
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Authenticator Setup", ex.Message, "OK");
+        }
+        finally
+        {
+            MfaSetupButton.IsEnabled = true;
+        }
+    }
+
+    async void OnMfaRemoveClicked(object sender, EventArgs e)
+    {
+        try
+        {
+            var confirmed = await DisplayAlert(
+                "Remove Authenticator",
+                "This reduces account protection. Continue?",
+                "Remove",
+                "Cancel");
+            if (!confirmed) return;
+
+            var status = await _supabaseService.GetMfaStatusAsync();
+            if (status.VerifiedFactor is null) return;
+            await _supabaseService.UnenrollMfaAsync(status.VerifiedFactor.Id);
+            await RefreshMfaStateAsync();
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Authenticator", ex.Message, "OK");
         }
     }
 

@@ -17,6 +17,7 @@ public sealed class SupabaseService : ISupabaseService
     private const string ExpiresAtKey = "Supabase.ExpiresAtUtc";
 
     private readonly HttpClient _httpClient;
+    private readonly bool _requireMfa;
     private bool _initialized;
 
     public AccountSession Session { get; } = new();
@@ -24,6 +25,7 @@ public sealed class SupabaseService : ISupabaseService
     public SupabaseService(SupabaseOptions options, HttpClient httpClient)
     {
         _httpClient = httpClient;
+        _requireMfa = options.RequireMfa;
         Session.ProjectUrl = options.ProjectUrl.Trim().TrimEnd('/');
         Session.PublishableKey = options.PublishableKey.Trim();
         Session.Email = Preferences.Get(EmailKey, string.Empty);
@@ -203,6 +205,98 @@ public sealed class SupabaseService : ISupabaseService
         return rows.FirstOrDefault();
     }
 
+    public async Task<MfaStatus> GetMfaStatusAsync()
+    {
+        await EnsureActiveSessionAsync();
+
+        using var request = CreateRequest(HttpMethod.Get, "/auth/v1/factors", includeAuth: true);
+        using var response = await _httpClient.SendAsync(request);
+        using var document = await ReadJsonDocumentAsync(response);
+        var factors = ParseFactors(document.RootElement);
+        var verifiedFactor = factors.FirstOrDefault(factor =>
+            factor.Status.Equals("verified", StringComparison.OrdinalIgnoreCase));
+
+        return new MfaStatus
+        {
+            RequiresEnrollment = _requireMfa && verifiedFactor is null,
+            RequiresChallenge = verifiedFactor is not null && !Session.IsMfaVerified,
+            VerifiedFactor = verifiedFactor
+        };
+    }
+
+    public async Task<MfaEnrollment> EnrollTotpAsync()
+    {
+        await EnsureActiveSessionAsync();
+
+        using var request = CreateRequest(HttpMethod.Post, "/auth/v1/factors", includeAuth: true);
+        request.Content = CreateJsonContent(new
+        {
+            factor_type = "totp",
+            friendly_name = "Money Manager"
+        });
+        using var response = await _httpClient.SendAsync(request);
+        using var document = await ReadJsonDocumentAsync(response);
+        var root = document.RootElement;
+        var totp = root.TryGetProperty("totp", out var totpElement)
+            ? totpElement
+            : root;
+
+        return new MfaEnrollment
+        {
+            FactorId = GetRequiredString(root, "id"),
+            QrCode = GetOptionalString(totp, "qr_code"),
+            Secret = GetOptionalString(totp, "secret"),
+            Uri = GetOptionalString(totp, "uri")
+        };
+    }
+
+    public async Task VerifyMfaAsync(string factorId, string code)
+    {
+        await EnsureActiveSessionAsync();
+        ValidateFactorId(factorId);
+        if (!Regex.IsMatch(code ?? string.Empty, "^\\d{6}$"))
+            throw new InvalidOperationException("Enter the six-digit authenticator code.");
+
+        using var challengeRequest = CreateRequest(
+            HttpMethod.Post,
+            $"/auth/v1/factors/{factorId}/challenge",
+            includeAuth: true);
+        using var challengeResponse = await _httpClient.SendAsync(challengeRequest);
+        using var challengeDocument = await ReadJsonDocumentAsync(challengeResponse);
+        var challengeId = GetRequiredString(challengeDocument.RootElement, "id");
+
+        using var verifyRequest = CreateRequest(
+            HttpMethod.Post,
+            $"/auth/v1/factors/{factorId}/verify",
+            includeAuth: true);
+        verifyRequest.Content = CreateJsonContent(new
+        {
+            code,
+            challenge_id = challengeId
+        });
+        using var verifyResponse = await _httpClient.SendAsync(verifyRequest);
+        var auth = await ReadResponseAsync<AuthResponse>(verifyResponse);
+        // Verification returns the upgraded AAL2 session; retain it for RLS requests.
+        await SaveSessionAsync(auth, Session.Email);
+    }
+
+    public async Task UnenrollMfaAsync(string factorId)
+    {
+        if (_requireMfa)
+            throw new InvalidOperationException("Authenticator security is required for this release.");
+
+        await EnsureActiveSessionAsync();
+        ValidateFactorId(factorId);
+
+        using var request = CreateRequest(
+            HttpMethod.Delete,
+            $"/auth/v1/factors/{factorId}",
+            includeAuth: true);
+        using var response = await _httpClient.SendAsync(request);
+        await EnsureSuccessAsync(response);
+        await RefreshSessionAsync();
+    }
+
     private async Task EnsureActiveSessionAsync()
     {
         EnsureConfigured();
@@ -242,6 +336,7 @@ public sealed class SupabaseService : ISupabaseService
         Session.RefreshToken = auth.RefreshToken;
         Session.UserId = auth.User.Id;
         Session.Email = auth.User.Email ?? fallbackEmail;
+        Session.AssuranceLevel = ReadAssuranceLevel(Session.AccessToken);
         Session.ExpiresAtUtc = auth.ExpiresAt > 0
             ? DateTimeOffset.FromUnixTimeSeconds(auth.ExpiresAt)
             : DateTimeOffset.UtcNow.AddSeconds(auth.ExpiresIn);
@@ -260,6 +355,7 @@ public sealed class SupabaseService : ISupabaseService
         Session.AccessToken = string.Empty;
         Session.RefreshToken = string.Empty;
         Session.UserId = string.Empty;
+        Session.AssuranceLevel = "aal1";
         Session.ExpiresAtUtc = default;
         SecureStorage.Default.Remove(AccessTokenKey);
         SecureStorage.Default.Remove(RefreshTokenKey);
@@ -301,6 +397,100 @@ public sealed class SupabaseService : ISupabaseService
         if (response.IsSuccessStatusCode) return;
         var json = await response.Content.ReadAsStringAsync();
         throw new InvalidOperationException(GetErrorMessage(json, response));
+    }
+
+    private static async Task<JsonDocument> ReadJsonDocumentAsync(HttpResponseMessage response)
+    {
+        var json = await response.Content.ReadAsStringAsync();
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(GetErrorMessage(json, response));
+
+        try
+        {
+            return JsonDocument.Parse(json);
+        }
+        catch (JsonException)
+        {
+            throw new InvalidOperationException("Supabase returned an invalid response.");
+        }
+    }
+
+    private static IReadOnlyList<MfaFactor> ParseFactors(JsonElement root)
+    {
+        var values = root.ValueKind == JsonValueKind.Array
+            ? root.EnumerateArray().ToArray()
+            : EnumerateFactorContainers(root).ToArray();
+
+        return values
+            .Where(element => element.ValueKind == JsonValueKind.Object)
+            .Select(element => new MfaFactor
+            {
+                Id = GetOptionalString(element, "id"),
+                Type = GetOptionalString(element, "factor_type", "type"),
+                Status = GetOptionalString(element, "status"),
+                FriendlyName = GetOptionalString(element, "friendly_name")
+            })
+            .Where(factor => !string.IsNullOrWhiteSpace(factor.Id))
+            .ToArray();
+    }
+
+    private static IEnumerable<JsonElement> EnumerateFactorContainers(JsonElement root)
+    {
+        foreach (var property in new[] { "factors", "all", "totp" })
+        {
+            if (!root.TryGetProperty(property, out var value)) continue;
+            if (value.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var element in value.EnumerateArray()) yield return element;
+            }
+        }
+    }
+
+    private static string GetRequiredString(JsonElement element, string propertyName)
+    {
+        var value = GetOptionalString(element, propertyName);
+        return string.IsNullOrWhiteSpace(value)
+            ? throw new InvalidOperationException($"Supabase response is missing {propertyName}.")
+            : value;
+    }
+
+    private static string GetOptionalString(JsonElement element, params string[] propertyNames)
+    {
+        foreach (var propertyName in propertyNames)
+        {
+            if (element.TryGetProperty(propertyName, out var value)
+                && value.ValueKind == JsonValueKind.String)
+            {
+                return value.GetString() ?? string.Empty;
+            }
+        }
+
+        return string.Empty;
+    }
+
+    private static void ValidateFactorId(string factorId)
+    {
+        if (!Guid.TryParse(factorId, out _))
+            throw new InvalidOperationException("Invalid authenticator factor identifier.");
+    }
+
+    private static string ReadAssuranceLevel(string accessToken)
+    {
+        try
+        {
+            var parts = accessToken.Split('.');
+            if (parts.Length < 2) return "aal1";
+            var payload = parts[1].Replace('-', '+').Replace('_', '/');
+            payload = payload.PadRight(payload.Length + ((4 - payload.Length % 4) % 4), '=');
+            using var document = JsonDocument.Parse(Convert.FromBase64String(payload));
+            return GetOptionalString(document.RootElement, "aal") is { Length: > 0 } aal
+                ? aal
+                : "aal1";
+        }
+        catch (Exception ex) when (ex is FormatException or JsonException)
+        {
+            return "aal1";
+        }
     }
 
     private static string GetErrorMessage(string json, HttpResponseMessage response)

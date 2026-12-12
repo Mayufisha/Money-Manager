@@ -8,11 +8,16 @@ param(
     [Parameter(Mandatory)] [string]$CodesignKey,
     [Parameter(Mandatory)] [string]$CodesignProvision,
     [string]$OutputDirectory = '',
+    [switch]$RequireMfa,
     [switch]$SkipTests
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+
+if (-not $RequireMfa) {
+    throw 'Production iOS packages must be built with -RequireMfa.'
+}
 
 if (-not $IsMacOS) { throw 'Signed iOS packages must be built on macOS.' }
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -64,6 +69,7 @@ $publishArguments = @(
     "-p:CodesignProvision=$CodesignProvision",
     "-p:SupabaseUrl=$SupabaseUrl",
     "-p:SupabasePublishableKey=$SupabasePublishableKey",
+    "-p:RequireMfa=$($RequireMfa.IsPresent.ToString().ToLowerInvariant())",
     "-p:PublishDir=$publishOutput$([IO.Path]::DirectorySeparatorChar)"
 )
 & dotnet @publishArguments
@@ -97,6 +103,7 @@ $release = [ordered]@{
     supabaseHost = ([Uri]$SupabaseUrl).Host
     backend = 'Supabase'
     localServerBundled = $false
+    requireMfa = $RequireMfa.IsPresent
     createdAtUtc = [DateTimeOffset]::UtcNow.ToString('O')
 }
 $release | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $packageOutput 'release.json') -Encoding utf8

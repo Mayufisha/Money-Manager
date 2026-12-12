@@ -50,6 +50,20 @@
                 <Label x:Name="PaymentStatusLabel" Style="{StaticResource MutedLabel}" />
             </VerticalStackLayout>
 
+            <VerticalStackLayout x:Name="MfaSection" IsVisible="False" Spacing="8">
+                <Label Text="Authenticator security" FontAttributes="Bold" />
+                <Label Text="Use a TOTP authenticator app for account sign-in verification."
+                       Style="{StaticResource MutedLabel}" />
+                <Label x:Name="MfaStatusLabel" Style="{StaticResource MutedLabel}" />
+                <Button x:Name="MfaSetupButton"
+                        Text="Set up authenticator app"
+                        Clicked="OnMfaSetupClicked" />
+                <Button x:Name="MfaRemoveButton"
+                        Text="Remove authenticator"
+                        IsVisible="False"
+                        Clicked="OnMfaRemoveClicked" />
+            </VerticalStackLayout>
+
             <VerticalStackLayout Spacing="8">
                 <Label Text="Account &amp; Backup"
                        FontAttributes="Bold" />

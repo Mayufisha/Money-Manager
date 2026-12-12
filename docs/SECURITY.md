@@ -20,6 +20,7 @@ The signed local-test MSIX is also not a production trust model. Its installer a
 - Statement uploads are limited to 10 MB, validated against their declared CSV/PDF type, stored under generated names, and bounded during PDF extraction.
 - Backup imports are limited to 5 MB and validated completely before existing data is cleared.
 - Exported backups use password-based AES-GCM encryption; imported amount-only statement rows are visibly marked for manual classification review.
+- Production hosted financial access can be restricted to Supabase AAL2 sessions through the tracked MFA migration; production Windows, Android, and iOS package scripts expose `-RequireMfa` and the release workflows enable it.
 - Android app-data backup and cleartext traffic are disabled.
 - Android and iOS builds without Supabase configuration fail closed instead of attempting the Windows loopback backend.
 - The iOS privacy manifest declares the UserDefaults reason used by MAUI Preferences and secure session handling remains in platform SecureStorage.
@@ -37,7 +38,7 @@ Complete every item before allowing real users or sensitive production data:
 1. Build with a dedicated Supabase production project URL and publishable key. Never bundle a secret key or `service_role` key.
 2. Apply every migration in `supabase/migrations/` and run Supabase Security Advisor until no unintended public access remains.
 3. Enable email confirmation, leaked-password protection, CAPTCHA, and appropriate Auth rate limits in Supabase.
-4. Add and test a complete MFA enrollment, challenge, recovery, and unenrollment user experience before claiming high-assurance account protection. Enforce `aal2` with restrictive RLS policies only after that client flow exists.
+4. Add and test a complete MFA enrollment, challenge, recovery, and unenrollment user experience before claiming high-assurance account protection. The tracked `202608310001_mfa_enforcement.sql` migration enforces `aal2` for hosted financial data, so apply it only after staged MFA enrollment and recovery testing.
 5. Enable database SSL enforcement, network restrictions where supported, backups/PITR, log retention, and alerts for anomalous Auth, Storage, Function, and payment activity.
 6. Set `ALLOWED_ORIGIN` to the exact trusted HTTPS web origin. Native MAUI clients do not require wildcard CORS.
 7. Store Function and payment secrets only in Supabase secret storage. Rotate them after staff changes, suspected exposure, and on a documented schedule.

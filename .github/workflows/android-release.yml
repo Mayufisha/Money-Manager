@@ -81,7 +81,8 @@ jobs:
             -KeystorePath "$env:RUNNER_TEMP\money-manager.keystore" `
             -KeyAlias $env:ANDROID_KEY_ALIAS `
             -StorePasswordFile "$env:RUNNER_TEMP\store-password.txt" `
-            -KeyPasswordFile "$env:RUNNER_TEMP\key-password.txt"
+            -KeyPasswordFile "$env:RUNNER_TEMP\key-password.txt" `
+            -RequireMfa
 
       - name: Upload signed Android packages
         uses: actions/upload-artifact@v4

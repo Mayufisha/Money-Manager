@@ -14,4 +14,8 @@ public interface ISupabaseService
     Task<string> UploadStatementAsync(Stream content, string objectPath, string contentType);
     Task<TResponse> InvokeFunctionAsync<TResponse>(string functionName, object payload);
     Task<PaymentRequestResult?> GetPaymentRequestAsync(string paymentRequestId);
+    Task<MfaStatus> GetMfaStatusAsync();
+    Task<MfaEnrollment> EnrollTotpAsync();
+    Task VerifyMfaAsync(string factorId, string code);
+    Task UnenrollMfaAsync(string factorId);
 }

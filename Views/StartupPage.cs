@@ -6,15 +6,20 @@ public sealed class StartupPage : ContentPage
 {
     private readonly IAccountService _accountService;
     private readonly IBackendBootstrapper _backendBootstrapper;
+    private readonly ISupabaseService _supabaseService;
     private readonly ActivityIndicator _activityIndicator;
     private readonly Label _statusLabel;
     private readonly Button _retryButton;
     private bool _started;
 
-    public StartupPage(IAccountService accountService, IBackendBootstrapper backendBootstrapper)
+    public StartupPage(
+        IAccountService accountService,
+        IBackendBootstrapper backendBootstrapper,
+        ISupabaseService supabaseService)
     {
         _accountService = accountService;
         _backendBootstrapper = backendBootstrapper;
+        _supabaseService = supabaseService;
         _activityIndicator = new ActivityIndicator { IsRunning = true, WidthRequest = 40, HeightRequest = 40 };
         _statusLabel = new Label
         {
@@ -74,6 +79,16 @@ public sealed class StartupPage : ContentPage
 
         if (_accountService.Session.IsSignedIn)
         {
+            if (_supabaseService.Session.IsConfigured)
+            {
+                var mfaStatus = await _supabaseService.GetMfaStatusAsync();
+                if (mfaStatus.RequiresEnrollment || mfaStatus.RequiresChallenge)
+                {
+                    app.NavigateToAuth();
+                    return;
+                }
+            }
+
             app.NavigateToMainShell();
         }
         else

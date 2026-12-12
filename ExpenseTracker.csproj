@@ -23,6 +23,7 @@
 		<Nullable>enable</Nullable>
 		<SupabaseUrl Condition="'$(SupabaseUrl)' == ''">$(SUPABASE_URL)</SupabaseUrl>
 		<SupabasePublishableKey Condition="'$(SupabasePublishableKey)' == ''">$(SUPABASE_PUBLISHABLE_KEY)</SupabasePublishableKey>
+		<RequireMfa Condition="'$(RequireMfa)' == ''">false</RequireMfa>
 
 		<!-- Display name -->
 		<ApplicationTitle>Money Manager</ApplicationTitle>
@@ -53,6 +54,10 @@
 		<AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
 			<_Parameter1>SupabasePublishableKey</_Parameter1>
 			<_Parameter2>$(SupabasePublishableKey)</_Parameter2>
+		</AssemblyAttribute>
+		<AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+			<_Parameter1>RequireMfa</_Parameter1>
+			<_Parameter2>$(RequireMfa)</_Parameter2>
 		</AssemblyAttribute>
 	</ItemGroup>
 

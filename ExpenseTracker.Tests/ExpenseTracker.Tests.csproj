@@ -26,6 +26,7 @@
     <Compile Include="..\\Models\\MonthFilterOption.cs" Link="Source\\Models\\MonthFilterOption.cs" />
     <Compile Include="..\\Models\\PaymentModels.cs" Link="Source\\Models\\PaymentModels.cs" />
     <Compile Include="..\\Models\\MonthlyNetPoint.cs" Link="Source\\Models\\MonthlyNetPoint.cs" />
+    <Compile Include="..\\Models\\MfaModels.cs" Link="Source\\Models\\MfaModels.cs" />
     <Compile Include="..\\Models\\ParsedStatementTransaction.cs" Link="Source\\Models\\ParsedStatementTransaction.cs" />
     <Compile Include="..\\Models\\ScheduledTransaction.cs" Link="Source\\Models\\ScheduledTransaction.cs" />
     <Compile Include="..\\Models\\StatementAttachment.cs" Link="Source\\Models\\StatementAttachment.cs" />

@@ -6,6 +6,7 @@ public sealed class SupabaseOptions
 {
     public string ProjectUrl { get; init; } = string.Empty;
     public string PublishableKey { get; init; } = string.Empty;
+    public bool RequireMfa { get; init; }
     public bool IsConfigured => IsValidProjectUrl(ProjectUrl) && IsValidPublishableKey(PublishableKey);
 
     public static SupabaseOptions FromAssembly()
@@ -17,7 +18,10 @@ public sealed class SupabaseOptions
         return new SupabaseOptions
         {
             ProjectUrl = metadata.GetValueOrDefault("SupabaseUrl", string.Empty),
-            PublishableKey = metadata.GetValueOrDefault("SupabasePublishableKey", string.Empty)
+            PublishableKey = metadata.GetValueOrDefault("SupabasePublishableKey", string.Empty),
+            RequireMfa = bool.TryParse(
+                metadata.GetValueOrDefault("RequireMfa", "false"),
+                out var requireMfa) && requireMfa
         };
     }
 

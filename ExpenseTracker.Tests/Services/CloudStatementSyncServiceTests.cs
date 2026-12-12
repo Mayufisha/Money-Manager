@@ -102,5 +102,9 @@ public class CloudStatementSyncServiceTests
             throw new NotSupportedException();
         public Task<PaymentRequestResult?> GetPaymentRequestAsync(string paymentRequestId) =>
             Task.FromResult<PaymentRequestResult?>(null);
+        public Task<MfaStatus> GetMfaStatusAsync() => Task.FromResult(new MfaStatus());
+        public Task<MfaEnrollment> EnrollTotpAsync() => throw new NotSupportedException();
+        public Task VerifyMfaAsync(string factorId, string code) => throw new NotSupportedException();
+        public Task UnenrollMfaAsync(string factorId) => throw new NotSupportedException();
     }
 }

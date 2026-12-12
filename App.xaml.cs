@@ -7,18 +7,23 @@ public partial class App : Application
 {
     private readonly IAccountService _accountService;
     private readonly IBackendBootstrapper _backendBootstrapper;
+    private readonly ISupabaseService _supabaseService;
 
-    public App(IAccountService accountService, IBackendBootstrapper backendBootstrapper)
+    public App(
+        IAccountService accountService,
+        IBackendBootstrapper backendBootstrapper,
+        ISupabaseService supabaseService)
     {
         InitializeComponent();
         _accountService = accountService;
         _backendBootstrapper = backendBootstrapper;
+        _supabaseService = supabaseService;
         ApplySavedTheme();
     }
 
     protected override Window CreateWindow(IActivationState? activationState)
     {
-        var window = new Window(new Views.StartupPage(_accountService, _backendBootstrapper));
+        var window = new Window(new Views.StartupPage(_accountService, _backendBootstrapper, _supabaseService));
         window.Destroying += (_, _) => _backendBootstrapper.Stop();
         return window;
     }
@@ -32,7 +37,7 @@ public partial class App : Application
     public void NavigateToAuth()
     {
         if (Windows.Count == 0) return;
-        Windows[0].Page = new NavigationPage(new Views.AuthPage(_accountService));
+        Windows[0].Page = new NavigationPage(new Views.AuthPage(_accountService, _supabaseService));
     }
 
     private void ApplySavedTheme()

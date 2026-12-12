@@ -10,11 +10,16 @@ param(
     [Parameter(Mandatory)] [string]$StorePasswordFile,
     [string]$KeyPasswordFile = '',
     [string]$OutputDirectory = '',
+    [switch]$RequireMfa,
     [switch]$SkipTests
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+
+if (-not $RequireMfa) {
+    throw 'Production Android packages must be built with -RequireMfa.'
+}
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 & (Join-Path $PSScriptRoot 'Test-HostedRelease.ps1') `
@@ -76,6 +81,7 @@ $publishArguments = @(
     "-p:ApplicationVersion=$ApplicationVersion",
     "-p:SupabaseUrl=$SupabaseUrl",
     "-p:SupabasePublishableKey=$SupabasePublishableKey",
+    "-p:RequireMfa=$($RequireMfa.IsPresent.ToString().ToLowerInvariant())",
     '-p:AndroidKeyStore=true',
     "-p:AndroidSigningKeyStore=$keystore",
     "-p:AndroidSigningKeyAlias=$KeyAlias",
@@ -169,6 +175,7 @@ $release = [ordered]@{
     supabaseHost = ([Uri]$SupabaseUrl).Host
     backend = 'Supabase'
     localServerBundled = $false
+    requireMfa = $RequireMfa.IsPresent
     createdAtUtc = [DateTimeOffset]::UtcNow.ToString('O')
 }
 $release | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $packageOutput 'release.json') -Encoding utf8
