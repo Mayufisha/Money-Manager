@@ -20,6 +20,10 @@ on:
         required: true
         default: "1"
         type: string
+      expected_certificate_sha1:
+        description: SHA-1 fingerprint expected by Google Play Console
+        required: true
+        type: string
 
 jobs:
   package:
@@ -68,6 +72,7 @@ jobs:
           SUPABASE_URL: ${{ vars.SUPABASE_URL || secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_PUBLISHABLE_KEY }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          EXPECTED_CERTIFICATE_SHA1: ${{ inputs.expected_certificate_sha1 }}
           APPLICATION_ID: ${{ inputs.application_id }}
           DISPLAY_VERSION: ${{ inputs.display_version }}
           BUILD_NUMBER: ${{ inputs.build_number }}
@@ -82,6 +87,7 @@ jobs:
             -KeyAlias $env:ANDROID_KEY_ALIAS `
             -StorePasswordFile "$env:RUNNER_TEMP\store-password.txt" `
             -KeyPasswordFile "$env:RUNNER_TEMP\key-password.txt" `
+            -ExpectedCertificateSha1 $env:EXPECTED_CERTIFICATE_SHA1 `
             -RequireMfa
 
       - name: Upload signed Android packages

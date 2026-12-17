@@ -9,6 +9,7 @@ param(
     [Parameter(Mandatory)] [string]$KeyAlias,
     [Parameter(Mandatory)] [string]$StorePasswordFile,
     [string]$KeyPasswordFile = '',
+    [Parameter(Mandatory)] [string]$ExpectedCertificateSha1,
     [string]$OutputDirectory = '',
     [switch]$RequireMfa,
     [switch]$SkipTests
@@ -42,6 +43,32 @@ $keyPassword = if ([string]::IsNullOrWhiteSpace($KeyPasswordFile)) {
 foreach ($path in @($keystore, $storePassword, $keyPassword)) {
     if ((Get-Item -LiteralPath $path).Length -eq 0) { throw "Signing input is empty: $path" }
 }
+
+if ($ExpectedCertificateSha1 -notmatch '^(?:[0-9A-Fa-f]{2}[:-]?){20}$') {
+    throw 'ExpectedCertificateSha1 must be the 20-byte SHA-1 certificate fingerprint shown by Google Play Console.'
+}
+$expectedCertificate = ($ExpectedCertificateSha1 -replace '[:-]', '').ToUpperInvariant()
+$keytool = Get-Command keytool -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Source
+if ([string]::IsNullOrWhiteSpace($keytool)) {
+    throw 'keytool was not found on PATH; it is required to validate the Android upload certificate.'
+}
+$storePasswordValue = (Get-Content -LiteralPath $storePassword -Raw).Trim()
+$certificateDetails = (& $keytool -list -v -keystore $keystore -storepass $storePasswordValue -alias $KeyAlias 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 0) {
+    throw 'The Android keystore could not be opened with the supplied store password and alias.'
+}
+$actualCertificateMatch = [Regex]::Match($certificateDetails, '(?im)^\s*SHA1:\s*(?<fingerprint>[0-9A-F: -]+)\s*$')
+if (-not $actualCertificateMatch.Success) {
+    throw 'The Android keystore certificate fingerprint could not be read.'
+}
+$actualCertificate = ($actualCertificateMatch.Groups['fingerprint'].Value -replace '[:-]|\s', '').ToUpperInvariant()
+if ($actualCertificate -ne $expectedCertificate) {
+    throw "Android signing certificate mismatch. Expected $ExpectedCertificateSha1 but the supplied keystore contains $($actualCertificateMatch.Groups['fingerprint'].Value.Trim())."
+}
+$certificateSha1Parts = for ($index = 0; $index -lt $actualCertificate.Length; $index += 2) {
+    $actualCertificate.Substring($index, 2)
+}
+$certificateSha1 = $certificateSha1Parts -join ':'
 
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
     $OutputDirectory = Join-Path $root 'artifacts/android'
@@ -174,6 +201,7 @@ $release = [ordered]@{
     buildNumber = $ApplicationVersion
     supabaseHost = ([Uri]$SupabaseUrl).Host
     backend = 'Supabase'
+    certificateSha1 = $certificateSha1
     localServerBundled = $false
     requireMfa = $RequireMfa.IsPresent
     createdAtUtc = [DateTimeOffset]::UtcNow.ToString('O')

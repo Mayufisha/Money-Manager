@@ -74,11 +74,12 @@ Run a signed build locally from PowerShell:
   -KeystorePath "C:\secure\money-manager.keystore" `
   -KeyAlias "money-manager-upload" `
   -StorePasswordFile "C:\secure\store-password.txt" `
-  -KeyPasswordFile "C:\secure\key-password.txt"
+  -KeyPasswordFile "C:\secure\key-password.txt" `
+  -ExpectedCertificateSha1 "11:D3:6B:0F:D5:09:3A:A5:90:AA:07:7B:29:D5:AE:E1:AC:24:C2:94" `
   -RequireMfa
 ```
 
-The command requires `-RequireMfa`, runs tests, publishes signed APK and AAB files, rejects any bundled desktop server, verifies the AAB with `jarsigner`, verifies the APK with Android SDK `apksigner`, and writes SHA-256 hashes to `artifacts/android/package/release.json`. The Android package stack uses 16 KB-page-compatible native libraries for current Google Play requirements.
+The command requires `-RequireMfa` and `-ExpectedCertificateSha1`. It validates the supplied keystore before compiling, then runs tests, publishes signed APK and AAB files, rejects any bundled desktop server, verifies the AAB with `jarsigner`, verifies the APK with Android SDK `apksigner`, and writes SHA-256 hashes to `artifacts/android/package/release.json`. The Android package stack uses 16 KB-page-compatible native libraries for current Google Play requirements.
 
 For CI, create a protected GitHub environment named `mobile-production`, restrict its reviewers and deployment branches, and add these environment secrets:
 
@@ -88,6 +89,8 @@ For CI, create a protected GitHub environment named `mobile-production`, restric
 - `ANDROID_KEYSTORE_PASSWORD`
 - `ANDROID_KEY_PASSWORD` (optional when it matches the store password)
 - `ANDROID_KEY_ALIAS`
+
+The workflow also requires the Play Console SHA-1 fingerprint as its `expected_certificate_sha1` dispatch input. The keystore secret must produce that exact fingerprint; the build fails before compilation otherwise.
 
 Run **Android Signed Release**, enter the registered application ID, display version, and increasing build number, then download the retained artifact. Upload the AAB to the intended Google Play internal-testing track first. The workflow deliberately does not upload to Google Play automatically, so promotion remains a separate reviewed action until the store listing, data-safety declaration, privacy policy, and account-deletion flow have been reviewed.
 
