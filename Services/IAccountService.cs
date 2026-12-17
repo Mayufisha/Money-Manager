@@ -10,6 +10,7 @@ public interface IAccountService
     Task RegisterAsync(string email, string password);
     Task SignInAsync(string email, string password);
     Task SignOutAsync();
+    Task DeleteAccountAsync();
     Task PushToCloudAsync();
     Task<BackupImportResult> PullFromCloudAsync();
 }

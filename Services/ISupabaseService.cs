@@ -9,6 +9,7 @@ public interface ISupabaseService
     Task SignUpAsync(string email, string password);
     Task SignInAsync(string email, string password);
     Task SignOutAsync();
+    Task DeleteAccountAsync();
     Task UpsertBackupAsync(DataBackup backup);
     Task<DataBackup?> GetBackupAsync();
     Task<string> UploadStatementAsync(Stream content, string objectPath, string contentType);

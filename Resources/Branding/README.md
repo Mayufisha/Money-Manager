@@ -1,9 +1,9 @@
 # Money Manager Branding Options
 
-These transparent SVG marks are three simple logo/icon directions for the app:
+The selected app logo/icon is option 3. The other two transparent SVG marks remain in this folder as alternates:
 
 1. `money-manager-option-1-wallet.svg`: wallet plus ascending bars. Cobalt and mint.
 2. `money-manager-option-2-growth-coin.svg`: growth arrow inside a coin. Forest and cream.
-3. `money-manager-option-3-ledger-m.svg`: interlocking ledger lines forming an M. Navy and coral.
+3. `moneymanager_option_3_ledger_m.svg`: selected mark, with interlocking ledger lines forming an M. Navy and coral.
 
-They are kept as separate options until one direction is selected for the app icon and splash screen.
+The selected mark is used by the MAUI app icon and `Resources/Splash/moneymanager_splash.svg`.

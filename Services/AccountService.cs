@@ -48,6 +48,13 @@ public sealed class AccountService : IAccountService
         _userContext.Clear();
     }
 
+    public async Task DeleteAccountAsync()
+    {
+        await _supabase.DeleteAccountAsync();
+        await _backupService.ClearAllDataAsync();
+        _userContext.Clear();
+    }
+
     public async Task PushToCloudAsync()
     {
         await _statementSyncService.SyncPendingAsync();

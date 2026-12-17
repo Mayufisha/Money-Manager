@@ -114,6 +114,13 @@ public sealed class SupabaseService : ISupabaseService
         }
     }
 
+    public async Task DeleteAccountAsync()
+    {
+        await EnsureActiveSessionAsync();
+        await InvokeFunctionAsync<JsonElement>("delete-account", new { confirm = true });
+        await ClearSessionAsync();
+    }
+
     public async Task UpsertBackupAsync(DataBackup backup)
     {
         await EnsureActiveSessionAsync();

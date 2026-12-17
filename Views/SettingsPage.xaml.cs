@@ -273,6 +273,42 @@ public partial class SettingsPage : ContentPage
         }
     }
 
+    async void OnDeleteAccountClicked(object sender, EventArgs e)
+    {
+        try
+        {
+            var confirmed = await DisplayAlert(
+                "Delete Account",
+                "This permanently deletes your hosted account and cloud data, then clears this device. This cannot be undone.",
+                "Continue",
+                "Cancel");
+            if (!confirmed) return;
+
+            var confirmation = await DisplayPromptAsync(
+                "Confirm Deletion",
+                "Type DELETE to permanently delete the account.",
+                "Delete",
+                "Cancel",
+                "DELETE",
+                maxLength: 6,
+                keyboard: Keyboard.Default);
+            if (!string.Equals(confirmation, "DELETE", StringComparison.Ordinal)) return;
+
+            DeleteAccountButton.IsEnabled = false;
+            await _accountService.DeleteAccountAsync();
+            await DisplayAlert("Account Deleted", "Your account and local financial data were deleted.", "OK");
+            if (Application.Current is App app) app.NavigateToAuth();
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Account Deletion", ex.Message, "OK");
+        }
+        finally
+        {
+            DeleteAccountButton.IsEnabled = true;
+        }
+    }
+
     async void OnSetupCardPaymentsClicked(object sender, EventArgs e)
     {
         try

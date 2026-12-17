@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">Money Manager ledger M mark</title>
+  <desc id="desc">Two interlocking ledger lines form an abstract M.</desc>
+  <path fill="#123B78" d="M154 736V330c0-50 39-90 88-90 28 0 54 13 70 36l200 276 200-276c16-23 42-36 70-36 49 0 88 40 88 90v406h-142V464L588 706c-38 52-114 52-152 0L296 464v272z"/>
+  <path fill="#F26B5E" d="M288 736V532l147 174c40 47 114 47 154 0l147-174v204h-142V690l-82 96c-18 21-52 21-70 0l-82-96v46z"/>
+</svg>

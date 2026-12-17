@@ -95,6 +95,15 @@ public sealed class LocalServerAccountService : IAccountService
         }
     }
 
+    public async Task DeleteAccountAsync()
+    {
+        using var request = CreateRequest(HttpMethod.Delete, "/api/auth/account", Session.AccessToken);
+        using var response = await SendAsync(request);
+        await EnsureSuccessAsync(response);
+        await _backupService.ClearAllDataAsync();
+        await ClearSessionAsync();
+    }
+
     public async Task PushToCloudAsync()
     {
         EnsureSignedIn();

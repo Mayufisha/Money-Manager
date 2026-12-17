@@ -96,6 +96,7 @@ public class CloudStatementSyncServiceTests
         public Task SignUpAsync(string email, string password) => Task.CompletedTask;
         public Task SignInAsync(string email, string password) => Task.CompletedTask;
         public Task SignOutAsync() => Task.CompletedTask;
+        public Task DeleteAccountAsync() => Task.CompletedTask;
         public Task UpsertBackupAsync(DataBackup backup) => Task.CompletedTask;
         public Task<DataBackup?> GetBackupAsync() => Task.FromResult<DataBackup?>(null);
         public Task<TResponse> InvokeFunctionAsync<TResponse>(string functionName, object payload) =>

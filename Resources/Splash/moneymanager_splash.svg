@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">Money Manager splash mark</title>
+  <desc id="desc">A navy and coral interlocking ledger M on a deep blue background.</desc>
+  <rect width="1024" height="1024" fill="#081B35"/>
+  <circle cx="512" cy="512" r="310" fill="#102F61"/>
+  <path fill="#F26B5E" d="M302 674V490l98 116 112-150 112 150 98-116v184H590V650l-78 102-78-102v24z"/>
+  <path fill="#F8F4EC" d="M302 598V350c0-36 29-65 65-65 21 0 40 10 52 27l93 128 93-128c12-17 31-27 52-27 36 0 65 29 65 65v248h-104V449L558 588c-25 34-67 34-92 0L406 449v149z"/>
+  <path fill="#123B78" d="M406 674V548l60 76c25 31 67 31 92 0l60-76v126H514l-54 70-54-70z"/>
+</svg>

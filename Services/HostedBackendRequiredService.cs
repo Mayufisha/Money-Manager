@@ -16,6 +16,7 @@ public sealed class HostedBackendRequiredService : IAccountService, IBackendBoot
     public Task RegisterAsync(string email, string password) => Fail();
     public Task SignInAsync(string email, string password) => Fail();
     public Task SignOutAsync() => Fail();
+    public Task DeleteAccountAsync() => Fail();
     public Task PushToCloudAsync() => Fail();
     public Task<BackupImportResult> PullFromCloudAsync() => Fail<BackupImportResult>();
     public void Stop()

@@ -82,6 +82,10 @@
                 </HorizontalStackLayout>
                 <Button Text="Sign Out"
                         Clicked="OnSignOutClicked" />
+                <Button x:Name="DeleteAccountButton"
+                        Text="Delete Account"
+                        Style="{StaticResource DangerButton}"
+                        Clicked="OnDeleteAccountClicked" />
                 <Label x:Name="AccountStatusLabel"
                        Style="{StaticResource MutedLabel}" />
             </VerticalStackLayout>

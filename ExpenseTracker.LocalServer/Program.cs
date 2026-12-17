@@ -129,6 +129,14 @@ app.MapPost("/api/auth/logout", async (HttpRequest request, LocalDataStore store
     }, app.Logger))
     .RequireRateLimiting("api");
 
+app.MapDelete("/api/auth/account", async (HttpRequest request, LocalDataStore store) =>
+    await ExecuteAsync(async () =>
+    {
+        await store.DeleteAccountAsync(GetBearerToken(request));
+        return new { deleted = true };
+    }, app.Logger))
+    .RequireRateLimiting("api");
+
 app.MapPut("/api/backup", async (HttpRequest request, JsonElement backup, LocalDataStore store) =>
     await ExecuteAsync(async () =>
     {
@@ -288,6 +296,23 @@ internal sealed class LocalDataStore
             var tokenHash = HashToken(token);
             foreach (var user in _database.Users)
                 user.Sessions.RemoveAll(session => TokenHashesEqual(session.TokenHash, tokenHash));
+            await SaveDatabaseAsync();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public async Task DeleteAccountAsync(string token)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            var user = FindUserByToken(token);
+            var index = _database.Users.IndexOf(user);
+
+            _database.Users.RemoveAt(index);
             await SaveDatabaseAsync();
         }
         finally

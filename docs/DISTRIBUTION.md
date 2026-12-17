@@ -52,7 +52,7 @@ Generating a production MSIX is not the same as approving a public release. Comp
 
 ## Mobile Release Identity
 
-Choose one permanent reverse-domain identifier, such as `com.yourcompany.moneymanager`, and register that exact value with Google Play Console and Apple Developer before the first public release. The release scripts reject the source placeholder and require the identity explicitly; they do not silently publish `com.companyname.expensetracker`.
+Choose one permanent reverse-domain identifier, such as `com.yourcompany.moneymanager`, and register that exact value with Google Play Console and Apple Developer before the first public release. The current development identity is `dev.samuelmolla.moneymanager`; change it only before the first store upload and keep it stable afterward. The release scripts reject source placeholders and require the identity explicitly; they do not silently publish `com.companyname.expensetracker`.
 
 Use a two- or three-part display version such as `1.0.0`. Use an integer build number that increases for every store upload. The workflows pass these values to Android `versionName`/`versionCode` and iOS `CFBundleShortVersionString`/`CFBundleVersion` through MAUI's application version properties.
 
@@ -89,7 +89,7 @@ For CI, create a protected GitHub environment named `mobile-production`, restric
 - `ANDROID_KEY_PASSWORD` (optional when it matches the store password)
 - `ANDROID_KEY_ALIAS`
 
-Run **Android Signed Release**, enter the registered application ID, display version, and increasing build number, then download the retained artifact. Upload the AAB to the intended Google Play track. The workflow deliberately does not upload to Google Play automatically, so promotion remains a separate reviewed action.
+Run **Android Signed Release**, enter the registered application ID, display version, and increasing build number, then download the retained artifact. Upload the AAB to the intended Google Play internal-testing track first. The workflow deliberately does not upload to Google Play automatically, so promotion remains a separate reviewed action until the store listing, data-safety declaration, privacy policy, and account-deletion flow have been reviewed.
 
 ## iOS Signed IPA And TestFlight
 
@@ -131,7 +131,7 @@ The workflow uses the current `macos-26` GitHub runner, imports signing material
 - Keep Android upload keys, Apple certificates, provisioning profiles, and App Store Connect API keys in the protected environment only.
 - Enable required reviewers for the `mobile-production` environment and protect the release branch.
 - Complete the App Store privacy questionnaire for financial data, contact data, identifiers, diagnostics, and any future payment collection. The included privacy manifest declares the required system APIs used by MAUI and app preferences; it does not replace App Store Connect disclosures.
-- Prepare store listings, screenshots, support and privacy-policy URLs, age ratings, tester instructions, and account-deletion/support processes.
+- Prepare store listings, screenshots, support and privacy-policy URLs, age ratings, tester instructions, and account-deletion/support processes. The app now provides an in-app account deletion path; verify the hosted Edge Function and Supabase cascade behavior before store submission.
 - Test release binaries on physical Android and iOS devices, including fresh install, session restoration, statement upload, account isolation, offline failure, and upgrade behavior.
 - Complete the security blockers in `docs/SECURITY.md` before inviting external users or uploading real financial statements.
 
