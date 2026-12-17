@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">Money Manager growth coin mark</title>
+  <desc id="desc">A forest green coin with a cream upward arrow and spark.</desc>
+  <circle cx="512" cy="512" r="378" fill="#0B6549"/>
+  <path fill="#FFF3D6" d="M250 646c-18-18-18-47 0-65l170-170 90 90 184-184-58-58c-22-22-6-59 25-59h139c19 0 35 16 35 35v139c0 31-37 47-59 25l-50-50-216 216c-18 18-47 18-65 0l-90-90-120 120c-18 18-47 18-65 0z"/>
+  <path fill="#FFF3D6" d="M334 232c11 31 29 48 60 59-31 11-49 29-60 60-11-31-29-49-60-60 31-11 49-28 60-59z"/>
+</svg>
