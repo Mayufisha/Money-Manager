@@ -30,7 +30,8 @@ if (Test-Path -LiteralPath $output) {
 $staging = Join-Path $output 'staging'
 $serverOutput = Join-Path $staging 'LocalServer'
 $packageOutput = Join-Path $output 'package'
-New-Item -ItemType Directory -Path $serverOutput, $packageOutput -Force | Out-Null
+New-Item -ItemType Directory -Path $serverOutput -Force | Out-Null
+New-Item -ItemType Directory -Path $packageOutput -Force | Out-Null
 
 if (-not $SkipTests) {
     & dotnet test (Join-Path $root 'ExpenseTracker.Tests\ExpenseTracker.Tests.csproj') `

@@ -2,7 +2,9 @@
 using ExpenseTracker.ViewModels;
 using ExpenseTracker.Views;
 using Microcharts.Maui;
+#if !WINDOWS
 using Plugin.Maui.OCR;
+#endif
 
 
 namespace ExpenseTracker;
@@ -12,7 +14,10 @@ public static class MauiProgram
     public static MauiApp CreateMauiApp()
     {
         var builder = MauiApp.CreateBuilder();
-        builder.UseMicrocharts().UseOcr();
+        builder.UseMicrocharts();
+#if !WINDOWS
+        builder.UseOcr();
+#endif
 
         builder
             .UseMauiApp<App>()
@@ -51,7 +56,11 @@ public static class MauiProgram
         else
             builder.Services.AddSingleton<IPaymentGatewayService, LocalPaymentGatewayService>();
         builder.Services.AddSingleton<ICloudStatementSyncService, CloudStatementSyncService>();
+#if WINDOWS
+        builder.Services.AddSingleton<IStatementOcrService, UnsupportedStatementOcrService>();
+#else
         builder.Services.AddSingleton<IStatementOcrService, MauiStatementOcrService>();
+#endif
         builder.Services.AddSingleton<IStatementImportService>(provider => new StatementImportService(
             provider.GetRequiredService<IFinancialAccountService>(),
             provider.GetRequiredService<IExpenseService>(),
