@@ -41,6 +41,11 @@
                         Clicked="OnLoginClicked" />
             </HorizontalStackLayout>
 
+            <Button x:Name="ResendConfirmationButton"
+                    Text="Resend confirmation email"
+                    IsVisible="False"
+                    Clicked="OnResendConfirmationClicked" />
+
             <Label Text="An account is required. Create one here, then the app will restore your saved session automatically."
                    Style="{StaticResource MutedLabel}" />
         </VerticalStackLayout>

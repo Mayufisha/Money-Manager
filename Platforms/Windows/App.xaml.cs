@@ -20,6 +20,16 @@ namespace ExpenseTracker.WinUI
         }
 
         protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
+
+        protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
+        {
+            base.OnLaunched(args);
+            if (Uri.TryCreate(args.Arguments, UriKind.Absolute, out var callback)
+                && Microsoft.Maui.Controls.Application.Current is ExpenseTracker.App app)
+            {
+                _ = app.HandleAuthCallbackAsync(callback);
+            }
+        }
     }
 
 }

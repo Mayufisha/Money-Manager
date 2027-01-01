@@ -29,4 +29,12 @@ public sealed class SupabaseOptionsTests
             PublishableKey = "service_role_test"
         }.IsConfigured);
     }
+
+    [Fact]
+    public void AuthCallbackUri_OnlyAcceptsTheMoneyManagerCallback()
+    {
+        Assert.True(SupabaseOptions.IsAuthCallbackUri(new Uri(SupabaseOptions.AuthCallbackUri)));
+        Assert.False(SupabaseOptions.IsAuthCallbackUri(new Uri("https://localhost:3000/#access_token=test")));
+        Assert.False(SupabaseOptions.IsAuthCallbackUri(new Uri("dev.samuelmolla.moneymanager://other/callback")));
+    }
 }

@@ -173,7 +173,7 @@ Mobile builds never bundle or launch the Windows local server. See [`docs/DISTRI
 
 1. Create a project at Supabase.
 2. In Authentication, enable email/password sign-in and disable anonymous sign-ins.
-3. Enable email confirmation, leaked-password protection, CAPTCHA, and appropriate Auth rate limits. Configure the Site URL and email templates for the deployed app. The checked-in `supabase/config.toml` contains secure local-development defaults; hosted projects must be configured in the Supabase dashboard or Management API.
+3. Enable email confirmation, leaked-password protection, CAPTCHA, and appropriate Auth rate limits. In Authentication -> URL Configuration, add `dev.samuelmolla.moneymanager://auth/callback` to Redirect URLs and set it as the Site URL for this native build. The app sends this redirect with signup and consumes the returned session securely on Android, iOS, and Windows. The checked-in `supabase/config.toml` contains the same local-development defaults; hosted projects must be configured in the Supabase dashboard or Management API.
 
 ### 2. Apply the database migration
 

@@ -3,6 +3,8 @@ param(
     [ValidateSet('x64')]
     [string]$Architecture = 'x64',
     [string]$OutputDirectory = '',
+    [string]$ApplicationDisplayVersion = '',
+    [int]$ApplicationVersion = 0,
     [switch]$SkipTests
 )
 
@@ -77,6 +79,13 @@ Export-Certificate -Cert $certificate -FilePath $certificatePath -Force | Out-Nu
 
 $framework = 'net10.0-windows10.0.19041.0'
 $packageDirectory = $packageOutput + [IO.Path]::DirectorySeparatorChar
+$versionProperties = @()
+if (-not [string]::IsNullOrWhiteSpace($ApplicationDisplayVersion)) {
+    $versionProperties += "-p:ApplicationDisplayVersion=$ApplicationDisplayVersion"
+}
+if ($ApplicationVersion -gt 0) {
+    $versionProperties += "-p:ApplicationVersion=$ApplicationVersion"
+}
 & dotnet publish (Join-Path $root 'ExpenseTracker.csproj') `
     --configuration Release `
     --framework $framework `
@@ -85,7 +94,8 @@ $packageDirectory = $packageOutput + [IO.Path]::DirectorySeparatorChar
     -p:AppxPackageSigningEnabled=true `
     -p:PackageCertificateThumbprint=$($certificate.Thumbprint) `
     -p:BundledLocalServerPath=$serverOutput `
-    -p:AppxPackageDir=$packageDirectory
+    -p:AppxPackageDir=$packageDirectory `
+    @versionProperties
 if ($LASTEXITCODE -ne 0) { throw 'Money Manager MSIX publish failed.' }
 
 $package = Get-ChildItem -LiteralPath $packageOutput -Recurse -File |

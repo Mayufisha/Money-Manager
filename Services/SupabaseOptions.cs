@@ -4,10 +4,20 @@ namespace ExpenseTracker.Services;
 
 public sealed class SupabaseOptions
 {
+    public const string AuthCallbackUri = "dev.samuelmolla.moneymanager://auth/callback";
+
     public string ProjectUrl { get; init; } = string.Empty;
     public string PublishableKey { get; init; } = string.Empty;
     public bool RequireMfa { get; init; }
     public bool IsConfigured => IsValidProjectUrl(ProjectUrl) && IsValidPublishableKey(PublishableKey);
+
+    public static bool IsAuthCallbackUri(Uri? callbackUri)
+    {
+        return callbackUri is not null
+            && callbackUri.Scheme.Equals("dev.samuelmolla.moneymanager", StringComparison.OrdinalIgnoreCase)
+            && callbackUri.Host.Equals("auth", StringComparison.OrdinalIgnoreCase)
+            && callbackUri.AbsolutePath.Equals("/callback", StringComparison.Ordinal);
+    }
 
     public static SupabaseOptions FromAssembly()
     {

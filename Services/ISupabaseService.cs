@@ -7,7 +7,9 @@ public interface ISupabaseService
     AccountSession Session { get; }
     Task InitializeAsync();
     Task SignUpAsync(string email, string password);
+    Task ResendSignUpConfirmationAsync(string email);
     Task SignInAsync(string email, string password);
+    Task<bool> TryHandleAuthCallbackAsync(Uri callbackUri);
     Task SignOutAsync();
     Task DeleteAccountAsync();
     Task UpsertBackupAsync(DataBackup backup);

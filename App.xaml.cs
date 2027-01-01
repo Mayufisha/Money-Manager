@@ -1,5 +1,6 @@
 using ExpenseTracker.Services;
 using Microsoft.Maui.Controls;
+using Microsoft.Maui.ApplicationModel;
 
 namespace ExpenseTracker;
 
@@ -9,6 +10,7 @@ public partial class App : Application
     private readonly IBackendBootstrapper _backendBootstrapper;
     private readonly ISupabaseService _supabaseService;
     private readonly ICloudSyncCoordinator _cloudSyncCoordinator;
+    private Uri? _pendingAuthCallback;
 
     public App(
         IAccountService accountService,
@@ -27,12 +29,38 @@ public partial class App : Application
     protected override Window CreateWindow(IActivationState? activationState)
     {
         var window = new Window(new Views.StartupPage(_accountService, _backendBootstrapper, _supabaseService));
+        MainThread.BeginInvokeOnMainThread(() => _ = ProcessPendingAuthCallbackAsync());
         window.Destroying += (_, _) =>
         {
             _cloudSyncCoordinator.Stop();
             _backendBootstrapper.Stop();
         };
         return window;
+    }
+
+    public async Task HandleAuthCallbackAsync(Uri callbackUri)
+    {
+        if (Windows.Count == 0)
+        {
+            _pendingAuthCallback = callbackUri;
+            return;
+        }
+
+        try
+        {
+            if (!await _supabaseService.TryHandleAuthCallbackAsync(callbackUri)) return;
+            await _accountService.InitializeAsync();
+            NavigateToAuth();
+        }
+        catch (Exception exception)
+        {
+            await MainThread.InvokeOnMainThreadAsync(async () =>
+            {
+                var page = Current?.Windows.FirstOrDefault()?.Page;
+                if (page is not null)
+                    await page.DisplayAlertAsync("Email Confirmation", exception.Message, "OK");
+            });
+        }
     }
 
     public void NavigateToMainShell()
@@ -58,5 +86,13 @@ public partial class App : Application
             "Dark" => AppTheme.Dark,
             _ => AppTheme.Unspecified
         };
+    }
+
+    private async Task ProcessPendingAuthCallbackAsync()
+    {
+        if (_pendingAuthCallback is null || Windows.Count == 0) return;
+        var callback = _pendingAuthCallback;
+        _pendingAuthCallback = null;
+        await HandleAuthCallbackAsync(callback);
     }
 }

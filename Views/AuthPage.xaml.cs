@@ -19,6 +19,7 @@ public partial class AuthPage : ContentPage
         BackendDescriptionLabel.Text = isHosted
             ? "Authentication and cross-device backups use the configured Supabase project."
             : "This loopback server is for development only and is not an internet deployment.";
+        ResendConfirmationButton.IsVisible = isHosted;
     }
 
     protected override async void OnAppearing()
@@ -72,6 +73,22 @@ public partial class AuthPage : ContentPage
         catch (Exception ex)
         {
             await DisplayAlert("Login Error", ex.Message, "OK");
+        }
+    }
+
+    private async void OnResendConfirmationClicked(object sender, EventArgs e)
+    {
+        try
+        {
+            await _supabaseService.ResendSignUpConfirmationAsync(EmailEntry.Text ?? string.Empty);
+            await DisplayAlert(
+                "Confirmation Email Sent",
+                "Check your inbox and use the newest email. It will return to Money Manager automatically.",
+                "OK");
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Confirmation Error", ex.Message, "OK");
         }
     }
 

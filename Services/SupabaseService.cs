@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -68,7 +69,12 @@ public sealed class SupabaseService : ISupabaseService
         EnsureConfigured();
 
         using var request = CreateRequest(HttpMethod.Post, "/auth/v1/signup", includeAuth: false);
-        request.Content = CreateJsonContent(new { email = email.Trim(), password });
+        request.Content = CreateJsonContent(new
+        {
+            email = email.Trim(),
+            password,
+            email_redirect_to = SupabaseOptions.AuthCallbackUri
+        });
         using var response = await _httpClient.SendAsync(request);
         var auth = await ReadResponseAsync<AuthResponse>(response);
 
@@ -81,6 +87,23 @@ public sealed class SupabaseService : ISupabaseService
             Session.Email = email.Trim();
             Preferences.Set(EmailKey, Session.Email);
         }
+    }
+
+    public async Task ResendSignUpConfirmationAsync(string email)
+    {
+        if (!CredentialPolicy.IsValidEmail(email))
+            throw new InvalidOperationException("Enter a valid email.");
+
+        EnsureConfigured();
+        using var request = CreateRequest(HttpMethod.Post, "/auth/v1/resend", includeAuth: false);
+        request.Content = CreateJsonContent(new
+        {
+            type = "signup",
+            email = email.Trim(),
+            email_redirect_to = SupabaseOptions.AuthCallbackUri
+        });
+        using var response = await _httpClient.SendAsync(request);
+        await EnsureSuccessAsync(response);
     }
 
     public async Task SignInAsync(string email, string password)
@@ -96,6 +119,41 @@ public sealed class SupabaseService : ISupabaseService
         using var response = await _httpClient.SendAsync(request);
         var auth = await ReadResponseAsync<AuthResponse>(response);
         await SaveSessionAsync(auth, email.Trim());
+    }
+
+    public async Task<bool> TryHandleAuthCallbackAsync(Uri callbackUri)
+    {
+        if (!SupabaseOptions.IsAuthCallbackUri(callbackUri)) return false;
+        EnsureConfigured();
+
+        var values = ParseCallbackValues(callbackUri);
+        if (values.TryGetValue("error", out var error))
+        {
+            var description = values.GetValueOrDefault("error_description", error);
+            throw new InvalidOperationException($"Email confirmation failed: {description}");
+        }
+
+        var accessToken = values.GetValueOrDefault("access_token", string.Empty);
+        var refreshToken = values.GetValueOrDefault("refresh_token", string.Empty);
+        if (string.IsNullOrWhiteSpace(accessToken) || string.IsNullOrWhiteSpace(refreshToken))
+            throw new InvalidOperationException("The email confirmation link did not return a valid session.");
+
+        using var request = CreateRequest(HttpMethod.Get, "/auth/v1/user", includeAuth: false);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var response = await _httpClient.SendAsync(request);
+        var user = await ReadResponseAsync<AuthUser>(response);
+        var expiresIn = long.TryParse(values.GetValueOrDefault("expires_in"), out var parsedExpiresIn)
+            ? parsedExpiresIn
+            : 3600;
+
+        await SaveSessionAsync(new AuthResponse
+        {
+            AccessToken = accessToken,
+            RefreshToken = refreshToken,
+            ExpiresIn = expiresIn,
+            User = user
+        }, user.Email ?? Session.Email);
+        return true;
     }
 
     public async Task SignOutAsync()
@@ -567,6 +625,32 @@ public sealed class SupabaseService : ISupabaseService
             return string.Empty;
         }
     }
+
+    private static Dictionary<string, string> ParseCallbackValues(Uri callbackUri)
+    {
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        AddCallbackValues(callbackUri.Query, values);
+        AddCallbackValues(callbackUri.Fragment, values);
+        return values;
+    }
+
+    private static void AddCallbackValues(string value, IDictionary<string, string> values)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return;
+
+        foreach (var pair in value.TrimStart('?', '#').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var separator = pair.IndexOf('=');
+            if (separator <= 0) continue;
+
+            var key = DecodeCallbackValue(pair[..separator]);
+            var decodedValue = DecodeCallbackValue(pair[(separator + 1)..]);
+            if (!string.IsNullOrWhiteSpace(key)) values[key] = decodedValue;
+        }
+    }
+
+    private static string DecodeCallbackValue(string value) =>
+        Uri.UnescapeDataString(value.Replace('+', ' '));
 
     private sealed class AuthResponse
     {

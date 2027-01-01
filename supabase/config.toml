@@ -2,6 +2,8 @@
 enable_signup = true
 enable_anonymous_sign_ins = false
 password_min_length = 12
+site_url = "dev.samuelmolla.moneymanager://auth/callback"
+additional_redirect_urls = ["dev.samuelmolla.moneymanager://auth/callback"]
 
 [auth.email]
 enable_signup = true
