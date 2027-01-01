@@ -123,6 +123,12 @@ public sealed class LocalServerAccountService : IAccountService
         return await _backupService.ImportBackupAsync(backup, clearExistingData: true);
     }
 
+    public Task<CloudSyncResult> AutoSyncAsync() => Task.FromResult(new CloudSyncResult
+    {
+        Status = CloudSyncStatus.Disabled,
+        Message = "Automatic sync is only enabled for hosted Supabase accounts."
+    });
+
     private HttpRequestMessage CreateRequest(HttpMethod method, string path, string? token = null)
     {
         var request = new HttpRequestMessage(method, $"{_baseUrl}{path}");

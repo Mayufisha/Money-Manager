@@ -70,7 +70,7 @@ public partial class SplitDetailsPage : ContentPage
         }
         catch (Exception ex)
         {
-            await DisplayAlertAsync("Card Payment Request", ex.Message, "OK");
+            await DisplayAlertAsync("Card Test Request", ex.Message, "OK");
         }
     }
 
@@ -87,8 +87,8 @@ public partial class SplitDetailsPage : ContentPage
             await _splitService.UpdateParticipantAsync(participant);
             await _paymentRequestService.OpenInteracHandoffAsync(_split, participant);
             await DisplayAlertAsync(
-                "Interac Request Money",
-                "The request details were copied. Complete the Request Money action in your participating bank app, then return here.",
+                "External Bank Handoff",
+                "No money moved inside Money Manager. The request details were copied; complete the Request Money action in your participating bank app, then return here.",
                 "OK");
         }
         catch (Exception ex)

@@ -38,6 +38,8 @@
 
             <VerticalStackLayout Spacing="6">
                 <Label Text="People" FontAttributes="Bold" />
+                <Label Text="You manage these participants on this device. Live invitations and realtime collaboration are not enabled yet."
+                       Style="{StaticResource MutedLabel}" />
                 <Editor x:Name="PeopleEditor" TextChanged="OnAllocationChanged"
                         AutoSize="TextChanges"
                         MinimumHeightRequest="110"

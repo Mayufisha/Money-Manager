@@ -146,16 +146,30 @@ public sealed class SupabaseService : ISupabaseService
 
     public async Task<DataBackup?> GetBackupAsync()
     {
+        return (await GetBackupEnvelopeAsync())?.Payload;
+    }
+
+    public async Task<CloudBackupEnvelope?> GetBackupEnvelopeAsync()
+    {
         await EnsureActiveSessionAsync();
 
         var userId = Uri.EscapeDataString(Session.UserId);
         using var request = CreateRequest(
             HttpMethod.Get,
-            $"/rest/v1/user_backups?select=payload&user_id=eq.{userId}&limit=1",
+            $"/rest/v1/user_backups?select=payload,updated_at&user_id=eq.{userId}&limit=1",
             includeAuth: true);
         using var response = await _httpClient.SendAsync(request);
         var rows = await ReadResponseAsync<List<BackupRow>>(response);
-        return rows.FirstOrDefault()?.Payload;
+        var row = rows.FirstOrDefault();
+        if (row is null) return null;
+        if (row.Payload is null)
+            throw new InvalidDataException("Supabase returned a backup without a payload.");
+
+        return new CloudBackupEnvelope
+        {
+            Payload = row.Payload,
+            UpdatedAt = row.UpdatedAt
+        };
     }
 
     public async Task<string> UploadStatementAsync(Stream content, string objectPath, string contentType)

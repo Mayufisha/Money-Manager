@@ -9,6 +9,7 @@ public class StatementImportService : IStatementImportService
     private readonly IFinancialAccountService _accountService;
     private readonly IExpenseService _expenseService;
     private readonly ICloudStatementSyncService _cloudSyncService;
+    private readonly IStatementOcrService? _ocrService;
     private readonly IUserDataContext _userContext;
     private readonly string _statementDirectory;
     private readonly SemaphoreSlim _reclassificationLock = new(1, 1);
@@ -19,13 +20,15 @@ public class StatementImportService : IStatementImportService
         IExpenseService expenseService,
         ICloudStatementSyncService cloudSyncService,
         IUserDataContext userContext,
-        string statementDirectory)
+        string statementDirectory,
+        IStatementOcrService? ocrService = null)
     {
         _accountService = accountService;
         _expenseService = expenseService;
         _cloudSyncService = cloudSyncService;
         _userContext = userContext;
         _statementDirectory = statementDirectory;
+        _ocrService = ocrService;
     }
 
     public async Task<StatementImportResult> AttachAndImportAsync(
@@ -134,7 +137,10 @@ public class StatementImportService : IStatementImportService
             {
                 var extension = Path.GetExtension(statement.StoredFilePath).ToLowerInvariant();
                 parsedTransactions = extension == ".pdf"
-                    ? await PdfStatementParser.ParseAsync(statement.StoredFilePath, account.ParsedAmountConvention)
+                    ? await PdfStatementParser.ParseAsync(
+                        statement.StoredFilePath,
+                        account.ParsedAmountConvention,
+                        _ocrService)
                     : await CsvStatementParser.ParseAsync(statement.StoredFilePath, account.ParsedAmountConvention);
             }
             catch (Exception exception) when (exception is IOException
@@ -184,7 +190,7 @@ public class StatementImportService : IStatementImportService
         string extension)
     {
         var parsedTransactions = extension == ".pdf"
-            ? await PdfStatementParser.ParseAsync(storedPath, account.ParsedAmountConvention)
+            ? await PdfStatementParser.ParseAsync(storedPath, account.ParsedAmountConvention, _ocrService)
             : await CsvStatementParser.ParseAsync(storedPath, account.ParsedAmountConvention);
         var categories = await _expenseService.GetCategoriesAsync();
         var fallbackCategory = categories.FirstOrDefault(c =>

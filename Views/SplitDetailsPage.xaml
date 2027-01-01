@@ -48,10 +48,10 @@
                                    TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
                             <Grid Grid.Row="2" Grid.ColumnSpan="2"
                                   ColumnDefinitions="*,*,Auto" ColumnSpacing="6">
-                                <Button Text="Card test" IsVisible="{x:Static services:ReleaseFeatures.TestPaymentsEnabled}"
+                                <Button Text="Card test request" IsVisible="{x:Static services:ReleaseFeatures.TestPaymentsEnabled}"
                                         CommandParameter="{Binding .}"
                                         Clicked="OnCardRequestClicked" />
-                                <Button Grid.Column="1" Text="e-Transfer"
+                                <Button Grid.Column="1" Text="Bank handoff"
                                         CommandParameter="{Binding .}"
                                         Clicked="OnInteracRequestClicked" />
                                 <Button Grid.Column="2" Text="{Binding SettlementAction}"

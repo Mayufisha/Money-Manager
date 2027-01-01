@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using ExpenseTracker.Models;
 using UglyToad.PdfPig;
+using UglyToad.PdfPig.Content;
 using UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor;
 
 namespace ExpenseTracker.Services;
@@ -10,12 +11,16 @@ public static partial class PdfStatementParser
 {
     private const int MaximumPageCount = 500;
     private const int MaximumExtractedCharacters = 5_000_000;
+    private const int MaximumOcrImagesPerPage = 4;
+    private const int MaximumOcrImageBytes = 20 * 1024 * 1024;
 
-    public static Task<IReadOnlyList<ParsedStatementTransaction>> ParseAsync(
+    public static async Task<IReadOnlyList<ParsedStatementTransaction>> ParseAsync(
         string filePath,
-        StatementAmountConvention amountConvention)
+        StatementAmountConvention amountConvention,
+        IStatementOcrService? ocrService = null,
+        CancellationToken cancellationToken = default)
     {
-        return Task.Run<IReadOnlyList<ParsedStatementTransaction>>(() =>
+        return await Task.Run<IReadOnlyList<ParsedStatementTransaction>>(async () =>
         {
             using var document = PdfDocument.Open(filePath);
             if (document.NumberOfPages > MaximumPageCount)
@@ -25,7 +30,11 @@ public static partial class PdfStatementParser
             var extractedCharacterCount = 0;
             foreach (var page in document.GetPages())
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 var pageText = ContentOrderTextExtractor.GetText(page);
+                if (string.IsNullOrWhiteSpace(pageText) && ocrService is not null)
+                    pageText = await RecognizePageImagesAsync(page, ocrService, cancellationToken);
+
                 extractedCharacterCount += pageText.Length;
                 if (extractedCharacterCount > MaximumExtractedCharacters)
                     throw new InvalidDataException("The PDF contains too much extracted text to process safely.");
@@ -37,7 +46,9 @@ public static partial class PdfStatementParser
             if (string.IsNullOrWhiteSpace(extractedText))
             {
                 throw new InvalidDataException(
-                    "This PDF has no selectable text. Export a text-based PDF or CSV; scanned statements require OCR.");
+                    ocrService is null
+                        ? "This PDF has no selectable text. Use a build with on-device OCR or export a CSV statement."
+                        : "This PDF has no selectable text and on-device OCR did not recognize a usable statement. Export a CSV statement or a text-based PDF.");
             }
 
             var transactions = ParseExtractedText(extractedText, amountConvention);
@@ -48,8 +59,74 @@ public static partial class PdfStatementParser
             }
 
             return transactions;
-        });
+        }, cancellationToken);
     }
+
+    private static async Task<string> RecognizePageImagesAsync(
+        UglyToad.PdfPig.Content.Page page,
+        IStatementOcrService ocrService,
+        CancellationToken cancellationToken)
+    {
+        var recognizedText = new List<string>();
+        foreach (var image in page.GetImages().Take(MaximumOcrImagesPerPage))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!TryGetRecognizableImageBytes(image, out var imageBytes)
+                || imageBytes.Length > MaximumOcrImageBytes)
+                continue;
+
+            try
+            {
+                var text = await ocrService.RecognizeTextAsync(imageBytes, cancellationToken);
+                if (!string.IsNullOrWhiteSpace(text)) recognizedText.Add(text);
+            }
+            catch (Exception exception) when (exception is InvalidOperationException
+                                              or IOException
+                                              or NotSupportedException)
+            {
+                // A page may contain an unsupported image encoding. Continue with any
+                // other page images so a valid OCR result is still useful.
+            }
+        }
+
+        return string.Join(Environment.NewLine, recognizedText);
+    }
+
+    private static bool TryGetRecognizableImageBytes(IPdfImage image, out byte[] bytes)
+    {
+        if (image.TryGetPng(out var png) && png.Length > 0)
+        {
+            bytes = png;
+            return true;
+        }
+
+        var raw = image.RawMemory.ToArray();
+        if (IsPng(raw) || IsJpeg(raw))
+        {
+            bytes = raw;
+            return true;
+        }
+
+        bytes = Array.Empty<byte>();
+        return false;
+    }
+
+    private static bool IsPng(IReadOnlyList<byte> bytes) =>
+        bytes.Count >= 8
+        && bytes[0] == 0x89
+        && bytes[1] == 0x50
+        && bytes[2] == 0x4E
+        && bytes[3] == 0x47
+        && bytes[4] == 0x0D
+        && bytes[5] == 0x0A
+        && bytes[6] == 0x1A
+        && bytes[7] == 0x0A;
+
+    private static bool IsJpeg(IReadOnlyList<byte> bytes) =>
+        bytes.Count >= 3
+        && bytes[0] == 0xFF
+        && bytes[1] == 0xD8
+        && bytes[2] == 0xFF;
 
     public static IReadOnlyList<ParsedStatementTransaction> ParseExtractedText(
         string extractedText,

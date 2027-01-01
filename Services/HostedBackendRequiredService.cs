@@ -19,6 +19,7 @@ public sealed class HostedBackendRequiredService : IAccountService, IBackendBoot
     public Task DeleteAccountAsync() => Fail();
     public Task PushToCloudAsync() => Fail();
     public Task<BackupImportResult> PullFromCloudAsync() => Fail<BackupImportResult>();
+    public Task<CloudSyncResult> AutoSyncAsync() => Fail<CloudSyncResult>();
     public void Stop()
     {
     }

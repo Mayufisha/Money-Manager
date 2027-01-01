@@ -2,6 +2,7 @@
 using ExpenseTracker.ViewModels;
 using ExpenseTracker.Views;
 using Microcharts.Maui;
+using Plugin.Maui.OCR;
 
 
 namespace ExpenseTracker;
@@ -11,7 +12,7 @@ public static class MauiProgram
     public static MauiApp CreateMauiApp()
     {
         var builder = MauiApp.CreateBuilder();
-        builder.UseMicrocharts();
+        builder.UseMicrocharts().UseOcr();
 
         builder
             .UseMauiApp<App>()
@@ -50,12 +51,14 @@ public static class MauiProgram
         else
             builder.Services.AddSingleton<IPaymentGatewayService, LocalPaymentGatewayService>();
         builder.Services.AddSingleton<ICloudStatementSyncService, CloudStatementSyncService>();
+        builder.Services.AddSingleton<IStatementOcrService, MauiStatementOcrService>();
         builder.Services.AddSingleton<IStatementImportService>(provider => new StatementImportService(
             provider.GetRequiredService<IFinancialAccountService>(),
             provider.GetRequiredService<IExpenseService>(),
             provider.GetRequiredService<ICloudStatementSyncService>(),
             provider.GetRequiredService<IUserDataContext>(),
-            Path.Combine(FileSystem.AppDataDirectory, "Statements")));
+            Path.Combine(FileSystem.AppDataDirectory, "Statements"),
+            provider.GetRequiredService<IStatementOcrService>()));
         builder.Services.AddSingleton<IBackupService, DataBackupService>();
         if (supabaseOptions.IsConfigured)
         {
@@ -75,6 +78,7 @@ public static class MauiProgram
                 provider.GetRequiredService<HostedBackendRequiredService>());
 #endif
         }
+        builder.Services.AddSingleton<ICloudSyncCoordinator, CloudSyncCoordinator>();
 
         builder.Services.AddTransient<DashboardViewModel>();
         builder.Services.AddTransient<TransactionsViewModel>();

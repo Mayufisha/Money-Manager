@@ -1,5 +1,7 @@
 ﻿using ExpenseTracker.Services;
 
+using ExpenseTracker.Models;
+
 namespace ExpenseTracker.Views;
 
 public partial class SettingsPage : ContentPage
@@ -9,13 +11,15 @@ public partial class SettingsPage : ContentPage
     private readonly IPaymentGatewayService _paymentGatewayService;
     private readonly IPaymentRequestService _paymentRequestService;
     private readonly ISupabaseService _supabaseService;
+    private readonly ICloudSyncCoordinator _cloudSyncCoordinator;
 
     public SettingsPage(
         IBackupService backupService,
         IAccountService accountService,
         IPaymentGatewayService paymentGatewayService,
         IPaymentRequestService paymentRequestService,
-        ISupabaseService supabaseService)
+        ISupabaseService supabaseService,
+        ICloudSyncCoordinator cloudSyncCoordinator)
     {
         InitializeComponent();
         _backupService = backupService;
@@ -23,9 +27,11 @@ public partial class SettingsPage : ContentPage
         _paymentGatewayService = paymentGatewayService;
         _paymentRequestService = paymentRequestService;
         _supabaseService = supabaseService;
+        _cloudSyncCoordinator = cloudSyncCoordinator;
 
         LoadThemePreference();
         LoadAccountState();
+        CloudSyncStatusLabel.Text = _cloudSyncCoordinator.LastResult.Message;
         ETransferRecipientEntry.Text = _paymentRequestService.ETransferRecipient;
         OnlineBankingUrlEntry.Text = _paymentRequestService.OnlineBankingUrl;
         _ = LoadMfaStateAsync();
@@ -263,6 +269,28 @@ public partial class SettingsPage : ContentPage
         }
     }
 
+    async void OnSyncNowClicked(object sender, EventArgs e)
+    {
+        try
+        {
+            if (sender is Button button) button.IsEnabled = false;
+            var result = await _cloudSyncCoordinator.SyncNowAsync();
+            CloudSyncStatusLabel.Text = result.Message;
+            if (result.Status == CloudSyncStatus.Conflict)
+            {
+                await DisplayAlert("Cloud Sync Conflict", result.Message, "OK");
+            }
+        }
+        catch (Exception ex)
+        {
+            CloudSyncStatusLabel.Text = $"Automatic sync unavailable: {ex.Message}";
+        }
+        finally
+        {
+            if (sender is Button button) button.IsEnabled = true;
+        }
+    }
+
     async void OnSignOutClicked(object sender, EventArgs e)
     {
         await _accountService.SignOutAsync();
@@ -316,8 +344,8 @@ public partial class SettingsPage : ContentPage
             if (sender is Button button) button.IsEnabled = false;
             var result = await _paymentGatewayService.StartCardRecipientOnboardingAsync();
             PaymentStatusLabel.Text = result.ChargesEnabled && result.PayoutsEnabled
-                ? $"Card collection enabled ({result.Mode} mode)."
-                : $"Complete the provider onboarding page ({result.Mode} mode).";
+                ? $"Card test requests enabled ({result.Mode} mode). Live money movement remains disabled."
+                : $"Complete the test provider onboarding page ({result.Mode} mode). Live money movement remains disabled.";
         }
         catch (Exception ex)
         {

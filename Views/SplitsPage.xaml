@@ -14,6 +14,8 @@
                 <Label Text="SplitFare" FontSize="28" FontAttributes="Bold" />
                 <Label Text="Shared bills and fares, inside Money Manager."
                        Style="{StaticResource MutedLabel}" />
+                <Label Text="Participants are owner-managed. Realtime invitations are planned for a future release."
+                       Style="{StaticResource MutedLabel}" />
             </VerticalStackLayout>
             <Button Grid.Column="1"
                     Text="New split"

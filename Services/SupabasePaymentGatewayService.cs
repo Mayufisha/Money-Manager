@@ -6,6 +6,9 @@ public sealed class SupabasePaymentGatewayService : IPaymentGatewayService
 {
     private readonly ISupabaseService _supabase;
 
+    public string ModeDescription => "Stripe test requests and external bank handoff";
+    public bool SupportsRealMoneyMovement => false;
+
     public SupabasePaymentGatewayService(ISupabaseService supabase)
     {
         _supabase = supabase;
@@ -16,6 +19,8 @@ public sealed class SupabasePaymentGatewayService : IPaymentGatewayService
         var result = await _supabase.InvokeFunctionAsync<ConnectOnboardingResult>(
             "create-connect-account",
             new { });
+        if (!result.Mode.Equals("test", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Only the Stripe test sandbox is enabled. Live card collection is disabled.");
         if (!Uri.TryCreate(result.OnboardingUrl, UriKind.Absolute, out var onboardingUri)
             || onboardingUri.Scheme != Uri.UriSchemeHttps
             || !onboardingUri.Host.Equals("connect.stripe.com", StringComparison.OrdinalIgnoreCase))
@@ -58,6 +63,8 @@ public sealed class SupabasePaymentGatewayService : IPaymentGatewayService
                 idempotencyKey = Guid.NewGuid(),
                 description = $"{split.Title} - {participant.Name}'s share"
             });
+        if (!result.Mode.Equals("test", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Only test card requests are enabled. Live card collection is disabled.");
         ValidateStripeCheckoutUrl(result.CheckoutUrl);
         return result;
     }

@@ -13,4 +13,5 @@ public interface IAccountService
     Task DeleteAccountAsync();
     Task PushToCloudAsync();
     Task<BackupImportResult> PullFromCloudAsync();
+    Task<CloudSyncResult> AutoSyncAsync();
 }

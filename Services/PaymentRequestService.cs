@@ -50,7 +50,7 @@ public sealed class PaymentRequestService : IPaymentRequestService
         {
             Title = $"Card payment request for {split.Title}",
             Text =
-                $"Hi {participant.Name}, your share of {split.Title} is " +
+                $"TEST CARD REQUEST - no real charge is enabled. Hi {participant.Name}, your share of {split.Title} is " +
                 $"{split.Currency} {participant.AmountOwed:F2}. Pay securely by Visa or Mastercard: " +
                 checkoutUri
         });

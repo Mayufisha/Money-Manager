@@ -4,6 +4,9 @@ namespace ExpenseTracker.Services;
 
 public sealed class LocalPaymentGatewayService : IPaymentGatewayService
 {
+    public string ModeDescription => "Manual settlement and external bank handoff";
+    public bool SupportsRealMoneyMovement => false;
+
     public Task<ConnectOnboardingResult> StartCardRecipientOnboardingAsync() =>
         throw HostedPaymentsRequired();
 
@@ -18,7 +21,7 @@ public sealed class LocalPaymentGatewayService : IPaymentGatewayService
             Id = Guid.NewGuid().ToString(),
             Status = "pending",
             Mode = "local",
-            Message = "Complete this request in your participating bank app."
+            Message = "No money moves inside Money Manager. Complete the request in your participating bank app."
         });
 
     public Task<PaymentRequestResult?> GetRequestAsync(string paymentRequestId) =>

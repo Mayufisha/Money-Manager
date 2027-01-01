@@ -58,4 +58,48 @@ public class PdfStatementParserTests
             File.Delete(path);
         }
     }
+
+    [Fact]
+    public async Task ParseAsync_UsesOcrForImageOnlyPdf()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"scanned-statement-{Guid.NewGuid():N}.pdf");
+        var builder = new PdfDocumentBuilder();
+        var page = builder.AddPage(PageSize.Letter);
+        var image = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+        page.AddPng(image, new PdfRectangle(40, 40, 560, 750));
+        await File.WriteAllBytesAsync(path, builder.Build());
+
+        try
+        {
+            var ocr = new FakeStatementOcrService(
+                "2026-08-03 E-TRANSFER SENT TO ALEX 25.00 900.00");
+            var result = await PdfStatementParser.ParseAsync(
+                path,
+                StatementAmountConvention.NegativeAmountsAreExpenses,
+                ocr);
+
+            var transaction = Assert.Single(result);
+            Assert.Equal(25m, transaction.Amount);
+            Assert.Equal(TransactionType.Expense, transaction.Type);
+            Assert.True(ocr.CallCount > 0);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    private sealed class FakeStatementOcrService(string text) : IStatementOcrService
+    {
+        public int CallCount { get; private set; }
+
+        public Task<string> RecognizeTextAsync(
+            byte[] imageBytes,
+            CancellationToken cancellationToken = default)
+        {
+            CallCount++;
+            return Task.FromResult(text);
+        }
+    }
 }

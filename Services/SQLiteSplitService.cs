@@ -79,6 +79,7 @@ public sealed class SQLiteSplitService : ISplitService
     {
         await InitAsync();
         var ownerUserId = _userContext.RequireCurrentUserId();
+        ValidateParticipantUpdate(participant);
         await _db.RunInTransactionAsync(database =>
         {
             var stored = database.Table<SplitParticipant>().FirstOrDefault(item =>
@@ -143,5 +144,22 @@ public sealed class SQLiteSplitService : ISplitService
         if (sharedAmount > split.TotalAmount)
             throw new InvalidOperationException("Participant shares cannot exceed the transaction total.");
         split.UserShare = split.TotalAmount - sharedAmount;
+    }
+
+    private static void ValidateParticipantUpdate(SplitParticipant participant)
+    {
+        if (string.IsNullOrWhiteSpace(participant.Name) || participant.Name.Trim().Length > 200)
+            throw new InvalidOperationException("A participant needs a name of at most 200 characters.");
+        if ((participant.Contact?.Length ?? 0) > 320)
+            throw new InvalidOperationException("Participant contact information is too long.");
+        if (participant.PaymentProvider is not ("" or "stripe" or "interac"))
+            throw new InvalidOperationException("The payment method is not supported.");
+        if ((participant.ExternalPaymentId?.Length ?? 0) > 200)
+            throw new InvalidOperationException("The payment request identifier is too long.");
+
+        participant.Name = participant.Name.Trim();
+        participant.Contact = participant.Contact?.Trim() ?? string.Empty;
+        participant.PaymentProvider = participant.PaymentProvider.Trim().ToLowerInvariant();
+        participant.ExternalPaymentId = participant.ExternalPaymentId?.Trim() ?? string.Empty;
     }
 }

@@ -99,6 +99,7 @@ public class CloudStatementSyncServiceTests
         public Task DeleteAccountAsync() => Task.CompletedTask;
         public Task UpsertBackupAsync(DataBackup backup) => Task.CompletedTask;
         public Task<DataBackup?> GetBackupAsync() => Task.FromResult<DataBackup?>(null);
+        public Task<CloudBackupEnvelope?> GetBackupEnvelopeAsync() => Task.FromResult<CloudBackupEnvelope?>(null);
         public Task<TResponse> InvokeFunctionAsync<TResponse>(string functionName, object payload) =>
             throw new NotSupportedException();
         public Task<PaymentRequestResult?> GetPaymentRequestAsync(string paymentRequestId) =>

@@ -20,6 +20,7 @@
     <Compile Include="..\\Models\\AccountSession.cs" Link="Source\\Models\\AccountSession.cs" />
     <Compile Include="..\\Models\\Category.cs" Link="Source\\Models\\Category.cs" />
     <Compile Include="..\\Models\\DataBackup.cs" Link="Source\\Models\\DataBackup.cs" />
+    <Compile Include="..\\Models\\CloudSyncModels.cs" Link="Source\\Models\\CloudSyncModels.cs" />
     <Compile Include="..\\Models\\ExpenseSplit.cs" Link="Source\\Models\\ExpenseSplit.cs" />
     <Compile Include="..\\Models\\FinancialAccount.cs" Link="Source\\Models\\FinancialAccount.cs" />
     <Compile Include="..\\Models\\Goal.cs" Link="Source\\Models\\Goal.cs" />
@@ -70,6 +71,7 @@
     <Compile Include="..\\Services\\SQLiteScheduleService.cs" Link="Source\\Services\\SQLiteScheduleService.cs" />
     <Compile Include="..\\Services\\SQLiteSchema.cs" Link="Source\\Services\\SQLiteSchema.cs" />
     <Compile Include="..\\Services\\PdfStatementParser.cs" Link="Source\\Services\\PdfStatementParser.cs" />
+    <Compile Include="..\\Services\\IStatementOcrService.cs" Link="Source\\Services\\IStatementOcrService.cs" />
     <Compile Include="..\\Services\\StatementTransactionClassifier.cs" Link="Source\\Services\\StatementTransactionClassifier.cs" />
     <Compile Include="..\\Services\\StatementImportService.cs" Link="Source\\Services\\StatementImportService.cs" />
     <Compile Include="..\\Services\\StatementFileValidator.cs" Link="Source\\Services\\StatementFileValidator.cs" />

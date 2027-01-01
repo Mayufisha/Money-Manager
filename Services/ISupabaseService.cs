@@ -12,6 +12,7 @@ public interface ISupabaseService
     Task DeleteAccountAsync();
     Task UpsertBackupAsync(DataBackup backup);
     Task<DataBackup?> GetBackupAsync();
+    Task<CloudBackupEnvelope?> GetBackupEnvelopeAsync();
     Task<string> UploadStatementAsync(Stream content, string objectPath, string contentType);
     Task<TResponse> InvokeFunctionAsync<TResponse>(string functionName, object payload);
     Task<PaymentRequestResult?> GetPaymentRequestAsync(string paymentRequestId);

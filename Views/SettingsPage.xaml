@@ -35,9 +35,9 @@
 
             <VerticalStackLayout Spacing="8">
                 <Label Text="Payments" FontAttributes="Bold" />
-                <Label Text="Manual settlement and Interac handoff work locally. Card checkout becomes available when the hosted payment backend is enabled."
+                <Label Text="Live card charges and in-app money transfers are disabled. The card option is a test-only request; Bank handoff opens your bank app and Money Manager never handles credentials."
                        Style="{StaticResource MutedLabel}" />
-                <Button Text="Set up card sandbox (hosted)"
+                <Button Text="Set up card test sandbox (hosted)"
                         Clicked="OnSetupCardPaymentsClicked" />
                 <Entry x:Name="ETransferRecipientEntry"
                        Placeholder="Your e-Transfer deposit email or mobile" />
@@ -67,6 +67,8 @@
             <VerticalStackLayout Spacing="8">
                 <Label Text="Account &amp; Backup"
                        FontAttributes="Bold" />
+                <Label Text="Automatic hosted sync runs in the background when both devices use the same account. Upload and Download Backup remain available for explicit conflict resolution."
+                       Style="{StaticResource MutedLabel}" />
                 <Label x:Name="BackendDescriptionLabel" Text="Checking the configured account service."
                        Style="{StaticResource MutedLabel}" />
                 <Label x:Name="ProjectStatusLabel"
@@ -80,6 +82,11 @@
                             HorizontalOptions="FillAndExpand"
                             Clicked="OnDownloadSyncClicked" />
                 </HorizontalStackLayout>
+                <Button Text="Sync now"
+                        Style="{StaticResource TextButton}"
+                        Clicked="OnSyncNowClicked" />
+                <Label x:Name="CloudSyncStatusLabel"
+                       Style="{StaticResource MutedLabel}" />
                 <Button Text="Sign Out"
                         Clicked="OnSignOutClicked" />
                 <Button x:Name="DeleteAccountButton"
