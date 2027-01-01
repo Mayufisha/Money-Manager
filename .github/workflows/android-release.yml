@@ -24,6 +24,26 @@ on:
         description: SHA-1 fingerprint expected by Google Play Console
         required: true
         type: string
+      publish_to_play:
+        description: Upload the verified AAB to Google Play
+        required: true
+        default: false
+        type: boolean
+      play_track:
+        description: Google Play track for an enabled upload
+        required: true
+        default: internal
+        type: choice
+        options:
+          - internal
+          - closed
+          - open
+          - production
+      confirm_production:
+        description: Type PUBLISH only when intentionally publishing to production
+        required: false
+        default: ''
+        type: string
 
 jobs:
   package:
@@ -90,6 +110,45 @@ jobs:
             -ExpectedCertificateSha1 $env:EXPECTED_CERTIFICATE_SHA1 `
             -RequireMfa
 
+      - name: Require production confirmation
+        if: ${{ inputs.publish_to_play && inputs.play_track == 'production' }}
+        shell: pwsh
+        env:
+          CONFIRM_PRODUCTION: ${{ inputs.confirm_production }}
+        run: |
+          if ($env:CONFIRM_PRODUCTION -cne 'PUBLISH') {
+            throw 'Production publishing requires the exact confirmation input PUBLISH.'
+          }
+
+      - name: Materialize Google Play service account
+        if: ${{ inputs.publish_to_play }}
+        shell: pwsh
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:GOOGLE_PLAY_SERVICE_ACCOUNT_JSON)) {
+            throw 'Google Play publishing requires the GOOGLE_PLAY_SERVICE_ACCOUNT_JSON environment secret.'
+          }
+          $serviceAccount = $env:GOOGLE_PLAY_SERVICE_ACCOUNT_JSON | ConvertFrom-Json
+          if ([string]::IsNullOrWhiteSpace($serviceAccount.client_email) -or
+              [string]::IsNullOrWhiteSpace($serviceAccount.private_key)) {
+            throw 'GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is not a valid service account key.'
+          }
+          Set-Content "$env:RUNNER_TEMP\google-play-service-account.json" `
+            $env:GOOGLE_PLAY_SERVICE_ACCOUNT_JSON -NoNewline -Encoding utf8
+
+      - name: Publish verified AAB to Google Play
+        if: ${{ inputs.publish_to_play }}
+        uses: r0adkll/upload-google-play@8a39085a0dfb3fa2881925d2bc2ee7e95ce0d18a # v1
+        with:
+          serviceAccountJson: ${{ runner.temp }}/google-play-service-account.json
+          packageName: ${{ inputs.application_id }}
+          releaseFiles: artifacts/android/package/MoneyManager-${{ inputs.display_version }}-${{ inputs.build_number }}-Signed.aab
+          tracks: ${{ inputs.play_track }}
+          releaseName: Money Manager ${{ inputs.display_version }} (${{ inputs.build_number }})
+          status: completed
+          changesNotSentForReview: false
+
       - name: Upload signed Android packages
         uses: actions/upload-artifact@v4
         with:
@@ -105,3 +164,4 @@ jobs:
           Remove-Item "$env:RUNNER_TEMP\money-manager.keystore" -Force -ErrorAction SilentlyContinue
           Remove-Item "$env:RUNNER_TEMP\store-password.txt" -Force -ErrorAction SilentlyContinue
           Remove-Item "$env:RUNNER_TEMP\key-password.txt" -Force -ErrorAction SilentlyContinue
+          Remove-Item "$env:RUNNER_TEMP\google-play-service-account.json" -Force -ErrorAction SilentlyContinue

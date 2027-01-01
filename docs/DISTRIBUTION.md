@@ -89,10 +89,11 @@ For CI, create a protected GitHub environment named `mobile-production`, restric
 - `ANDROID_KEYSTORE_PASSWORD`
 - `ANDROID_KEY_PASSWORD` (optional when it matches the store password)
 - `ANDROID_KEY_ALIAS`
+- `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` (required only when enabling workflow upload)
 
 The workflow also requires the Play Console SHA-1 fingerprint as its `expected_certificate_sha1` dispatch input. The keystore secret must produce that exact fingerprint; the build fails before compilation otherwise.
 
-Run **Android Signed Release**, enter the registered application ID, display version, and increasing build number, then download the retained artifact. Upload the AAB to the intended Google Play internal-testing track first. The workflow deliberately does not upload to Google Play automatically, so promotion remains a separate reviewed action until the store listing, data-safety declaration, privacy policy, and account-deletion flow have been reviewed.
+Run **Android Signed Release**, enter the registered application ID, display version, increasing build number, and expected certificate fingerprint. Keep `publish_to_play` disabled to produce an artifact only. Enable it to publish the verified AAB to the selected track through the Google Play Developer API; `internal` is the default track and production also requires the exact `PUBLISH` confirmation. The service account must be invited in Play Console with only the app and release permissions it needs. Google Play requires the app record to exist before API upload; use the manual internal-testing release once after the upload-key reset if the API reports `Package not found`.
 
 ## iOS Signed IPA And TestFlight
 

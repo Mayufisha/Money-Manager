@@ -163,7 +163,7 @@ See [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md) for build, installation, CI a
 
 ## Mobile Distribution
 
-The selected branding is the navy/coral ledger M mark in `Resources/Branding/moneymanager_option_3_ledger_m.svg`, used for the MAUI app icon and splash screen. The repository includes manual GitHub Actions workflows for a signed Android APK/AAB and a signed iOS IPA. Mobile release builds require a non-placeholder production application ID, an increasing build number, signing credentials, and Supabase configuration. Android artifacts are signature-checked in CI. The iOS workflow builds on macOS, verifies the app signature, and can optionally upload the IPA to TestFlight through an App Store Connect API key.
+The selected branding is the navy/coral ledger M mark in `Resources/Branding/moneymanager_option_3_ledger_m.svg`, used for the MAUI app icon and splash screen. The repository includes manual GitHub Actions workflows for a signed Android APK/AAB and a signed iOS IPA. Mobile release builds require a non-placeholder production application ID, an increasing build number, signing credentials, and Supabase configuration. Android artifacts are signature-checked in CI, and the Android workflow can optionally publish the verified AAB to a selected Google Play track through a protected service account. The iOS workflow builds on macOS, verifies the app signature, and can optionally upload the IPA to TestFlight through an App Store Connect API key.
 
 Mobile builds never bundle or launch the Windows local server. See [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md) for local commands, required GitHub environment secrets, Apple provisioning, Google Play signing, and release limitations.
 
