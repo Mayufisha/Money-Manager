@@ -60,7 +60,7 @@ The Stripe adapter is test-only because Stripe prohibits personal peer-to-peer m
 - Statement sign conventions are inferred from known transfers, deposits, and direction columns; the account setting is only a fallback for ambiguous files.
 - CSV files with separate debit and credit columns are classified automatically without using the amount-sign setting.
 - Previously imported rows are reconciled against their attached statement when the dashboard or Transactions page first loads.
-- Statements are limited to 10 MB, validated as CSV/PDF, and stored in the app's private data directory. Scanned-image PDFs require OCR or a CSV export.
+- Statements are limited to 10 MB, validated as CSV/PDF, and stored in the app's private data directory. Scanned-image PDFs use on-device OCR when the PDF contains extractable page images; CSV remains the fallback for unsupported scans or low-quality recognition.
 - Duplicate statement files are detected using a SHA-256 file hash.
 - When the hosted backend is enabled, failed statement uploads remain pending locally for retry.
 
@@ -220,9 +220,10 @@ The older JWT-style `anon` key is also supported. Do not use a secret key or the
 - The app remains local-first; normal edits write to SQLite immediately.
 - **Upload Backup** sends the current backup to the signed-in local-server or Supabase account selected at build time.
 - **Download Backup** replaces the local transactions, accounts, statement metadata, goals, and schedule with that account's latest server backup.
+- Hosted Supabase builds also run an automatic sync when the signed-in app is open. It uploads local-only changes or downloads cloud-only changes every five minutes. If both devices changed since the last known sync, it stops and asks for explicit Upload or Download Backup resolution rather than overwriting either device.
 - When the hosted backend is enabled, statements upload to private owner-scoped Storage and the backup persists in PostgreSQL under RLS.
 - Split records use stable transaction GUIDs, so relationships survive a cross-device restore.
-- Backup writes are last-write-wins. Upload from the device with the desired current data before downloading a server backup.
+- Explicit Upload and Download Backup remain available for conflict resolution and manual transfers. Automatic sync does not resolve conflicts by last-write-wins.
 - Under the hosted backend, raw statement files remain in private Supabase Storage; backups restore metadata rather than device-local file copies.
 
 ## Security
@@ -239,6 +240,7 @@ Payment infrastructure is optional. The app's expense tracking, statements, manu
 - Stripe card checkout is restricted to test mode and does not move real money.
 - Card checkout is intentionally unavailable while the local development gateway is active.
 - Interac Request Money opens the user's configured online-banking URL after copying the request details.
+- Live card charges and in-app money transfers are disabled. The app does not store card numbers, bank passwords, or provider secret keys.
 - Production card or direct-transfer support requires an approved processor/network partner and a replacement production gateway adapter.
 
 ## Getting Started

@@ -5,10 +5,12 @@
 - Required Supabase authentication and secure session restoration
 - Offline-first transaction, account, goal, schedule, asset, and liability tracking
 - Bank and credit-card CSV/PDF statement attachments
+- On-device OCR fallback for scanned PDFs with CSV fallback for unsupported scans
 - CSV transaction imports with duplicate-statement detection
 - Equal and custom transaction splitting
 - Participant settlement tracking and shareable payment requests
 - Cross-device JSONB backup and private statement storage
+- Hosted automatic sync with conflict detection and explicit backup resolution
 
 ## Phase 1: Stronger Money Management
 
@@ -69,7 +71,7 @@ Production card charging remains blocked until an approved provider supports the
 
 ## Engineering Priorities
 
-- Replace last-write-wins backup sync with incremental record synchronization
+- Replace full-snapshot automatic sync with incremental record synchronization
 - Add conflict resolution and tombstones for cross-device deletion
 - Add database integration tests against a disposable Supabase project
 - Add encrypted diagnostic logging with financial-data redaction

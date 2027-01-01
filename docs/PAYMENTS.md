@@ -4,7 +4,7 @@
 
 ### Card sandbox
 
-Money Manager can create Stripe Connect recipient accounts, generate Stripe Checkout links for Visa/Mastercard test cards, receive signed webhook events, and reconcile successful test payments into split settlement state.
+Money Manager can create Stripe Connect recipient accounts, generate Stripe Checkout links for Visa/Mastercard test cards, receive signed webhook events, and reconcile successful test payments into split settlement state. These are test requests only; live charges and in-app money transfers are disabled.
 
 This adapter is intentionally sandbox-only. Stripe lists personal or peer-to-peer money transmission as prohibited, including sending money between friends. Do not attempt to use a live Stripe key for this feature.
 
@@ -84,9 +84,9 @@ Subscribe to:
 ## Test Procedure
 
 1. Sign in to Money Manager.
-2. Open Settings and select **Set up card sandbox**.
+2. Open Settings and select **Set up card test sandbox**.
 3. Complete Stripe's test Connect onboarding.
-4. Open a split and select **Card test** for an unpaid participant.
+4. Open a split and select **Card test request** for an unpaid participant.
 5. Share or open the generated Checkout URL and use a Stripe test card.
 6. Return to the split and select **Refresh payments**.
 7. Confirm the participant changes to paid only after the signed webhook updates `payment_requests`.
